@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
+# Desarrollo contra el CAP local (cds watch en SACDE-Monitor-Costos-CAP, puerto 4004).
+# Usuario mock matias.reporting (rol Reporting, definido en .cdsrc.json del CAP).
+specVersion: "4.0"
+metadata:
+  name: sacde.volumen.obra
+type: application
+server:
+  customMiddleware:
+    - name: fiori-tools-proxy
+      afterMiddleware: compression
+      configuration:
+        ignoreCertErrors: false
+        ui5:
+          path:
+            - /resources
+            - /test-resources
+          url: https://ui5.sap.com
+        backend:
+          - path: /reporting
+            url: http://localhost:4004
+            headers:
+              Authorization: "Basic bWF0aWFzLnJlcG9ydGluZzo="
+    - name: fiori-tools-appreload
+      afterMiddleware: compression
+      configuration:
+        port: 35731
+        path: webapp
+        delay: 300
+    - name: fiori-tools-preview
+      afterMiddleware: fiori-tools-appreload
+      configuration:
+        flp:
+          theme: sap_horizon

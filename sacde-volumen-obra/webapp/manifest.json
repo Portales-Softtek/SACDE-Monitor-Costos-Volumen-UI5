@@ -1,0 +1,125 @@
+{
+  "_version": "1.85.0",
+  "sap.app": {
+    "id": "sacde.volumen.obra",
+    "type": "application",
+    "i18n": "i18n/i18n.properties",
+    "applicationVersion": {
+      "version": "0.0.1"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "resources": "resources.json",
+    "dataSources": {
+      "reporting": {
+        "uri": "/reporting/",
+        "type": "OData",
+        "settings": {
+          "odataVersion": "4.0"
+        }
+      }
+    },
+    "crossNavigation": {
+      "inbounds": {
+        "volumen-obra-inbound": {
+          "signature": {
+            "parameters": {},
+            "additionalParameters": "allowed"
+          },
+          "semanticObject": "VolumenObra",
+          "action": "display",
+          "title": "{{appTitle}}",
+          "subTitle": "Monitor de Ajuste de Costos",
+          "icon": "sap-icon://building",
+          "displayFormatHint": "standardWide"
+        }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "flexEnabled": false,
+    "dependencies": {
+      "minUI5Version": "1.146.0",
+      "libs": {
+        "sap.m": {},
+        "sap.f": {},
+        "sap.ui.core": {},
+        "sap.ui.layout": {},
+        "sap.suite.ui.microchart": {
+          "lazy": false
+        }
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "sacde.volumen.obra.i18n.i18n"
+        }
+      }
+    },
+    "resources": {
+      "css": [
+        {
+          "uri": "css/style.css"
+        }
+      ]
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "controlAggregation": "pages",
+        "controlId": "app",
+        "transition": "slide",
+        "type": "View",
+        "viewType": "XML",
+        "path": "sacde.volumen.obra.view",
+        "async": true
+      },
+      "routes": [
+        {
+          "name": "main",
+          "pattern": ":?query:",
+          "target": ["main"]
+        },
+        {
+          "name": "obra",
+          "pattern": "obra/{centro}:?query:",
+          "target": ["obra"]
+        }
+      ],
+      "targets": {
+        "main": {
+          "id": "Main",
+          "name": "Main"
+        },
+        "obra": {
+          "id": "Obra",
+          "name": "Obra"
+        }
+      }
+    },
+    "rootView": {
+      "viewName": "sacde.volumen.obra.view.App",
+      "type": "XML",
+      "id": "App",
+      "async": true
+    }
+  },
+  "sap.cloud": {
+    "public": true,
+    "service": "approuter-volumen-obra"
+  }
+}

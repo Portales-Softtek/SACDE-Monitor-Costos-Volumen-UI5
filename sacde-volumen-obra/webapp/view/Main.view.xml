@@ -1,0 +1,136 @@
+<mvc:View
+    controllerName="sacde.volumen.obra.controller.Main"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core"
+    xmlns:mc="sap.suite.ui.microchart"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+
+    <f:DynamicPage id="paginaVolumen" headerExpanded="true" toggleHeaderOnTitleClick="false" busy="{vista>/busy}">
+
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="{i18n>appTitle}"/>
+                </f:heading>
+                <f:actions>
+                    <!-- Solo Soporte. TEMPORAL: visible para todos hasta probar con el rol real (ver controller, onInit). -->
+                    <Button text="{i18n>completarObras}" icon="sap-icon://synchronize" type="Transparent"
+                        visible="{vista>/esSoporte}" press=".onCompletarObras"/>
+                    <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
+                        enabled="{= ${vista>/obras}.length > 0 }" press=".onExportar"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <FlexBox class="volFiltros">
+                    <VBox>
+                        <Label text="{i18n>filtroDesde}" labelFor="fDesde"/>
+                        <DatePicker id="fDesde" value="{filtros>/desde}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy"/>
+                    </VBox>
+                    <VBox>
+                        <Label text="{i18n>filtroHasta}" labelFor="fHasta"/>
+                        <DatePicker id="fHasta" value="{filtros>/hasta}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy"/>
+                    </VBox>
+                    <VBox>
+                        <Label text="{i18n>filtroObra}" labelFor="fObra"/>
+                        <Input id="fObra" value="{filtros>/centro}" maxLength="4" placeholder="{i18n>filtroObraPlaceholder}"
+                            showValueHelp="true" valueHelpRequest=".onObraVH" submit=".onBuscar"/>
+                    </VBox>
+                    <VBox>
+                        <Label text="{i18n>filtroTipo}" labelFor="fTipo"/>
+                        <Select id="fTipo" selectedKey="{filtros>/tipo}">
+                            <core:Item key="" text="{i18n>tipoTodos}"/>
+                            <core:Item key="PROVISION" text="{i18n>tipoProvisiones}"/>
+                            <core:Item key="REIMPUTACION" text="{i18n>tipoReimputaciones}"/>
+                            <core:Item key="NOMINA" text="{i18n>tipoNomina}"/>
+                        </Select>
+                    </VBox>
+                    <Button text="{i18n>buscar}" type="Emphasized" press=".onBuscar"/>
+                </FlexBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <f:content>
+            <VBox>
+                <FlexBox class="volKpis sapUiSmallMarginBottom">
+                    <GenericTile header="{i18n>kpiReimputaciones}" subheader="{= ${vista>/totales/importeReimputadoTexto} + ' ARS' }"
+                        frameType="TwoByOne" press=".onKpiPress" app:tipo="REIMPUTACION">
+                        <TileContent>
+                            <NumericContent value="{path: 'vista>/totales/reimputaciones', formatter: '.formatter.entero'}"
+                                icon="sap-icon://journey-change" withMargin="false"/>
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>kpiProvisiones}" subheader="{= ${vista>/totales/importeProvisionadoTexto} + ' ARS' }"
+                        frameType="TwoByOne" press=".onKpiPress" app:tipo="PROVISION">
+                        <TileContent>
+                            <NumericContent value="{path: 'vista>/totales/provisiones', formatter: '.formatter.entero'}"
+                                icon="sap-icon://loan" withMargin="false"/>
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>kpiNomina}" subheader="{i18n>kpiNominaSub}"
+                        frameType="OneByOne" press=".onKpiPress" app:tipo="NOMINA">
+                        <TileContent>
+                            <NumericContent value="{path: 'vista>/totales/nomina', formatter: '.formatter.entero'}"
+                                icon="sap-icon://employee" withMargin="false"/>
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>kpiObras}" frameType="OneByOne" press=".onKpiPress" app:tipo="">
+                        <TileContent>
+                            <NumericContent value="{path: 'vista>/totales/obras', formatter: '.formatter.entero'}"
+                                icon="sap-icon://building" withMargin="false"/>
+                        </TileContent>
+                    </GenericTile>
+                </FlexBox>
+
+                <MessageStrip text="{i18n>sinObraAviso}" type="Warning" showIcon="true"
+                    visible="{vista>/haySinObra}" class="sapUiSmallMarginBottom"/>
+                <MessageStrip text="{i18n>otrasMonedas}" type="Information" showIcon="true"
+                    visible="{vista>/hayOtrasMonedas}" class="sapUiSmallMarginBottom"/>
+
+                <Table id="tablaObras" items="{vista>/obras}" noDataText="{i18n>sinDatos}"
+                    growing="true" growingThreshold="50" sticky="ColumnHeaders,HeaderToolbar">
+                    <headerToolbar>
+                        <OverflowToolbar>
+                            <Title text="{path: 'vista>/obras', formatter: '.tituloTabla'}" level="H2"/>
+                            <ToolbarSpacer/>
+                            <Text text="{i18n>leyendaVolumen}" class="sapUiTinyMarginEnd"/>
+                        </OverflowToolbar>
+                    </headerToolbar>
+                    <columns>
+                        <Column width="14rem"><Text text="{i18n>colObra}"/></Column>
+                        <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colReimputaciones}"/></Column>
+                        <Column hAlign="End"><Text text="{i18n>colImporteReimputado}"/></Column>
+                        <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colProvisiones}"/></Column>
+                        <Column hAlign="End"><Text text="{i18n>colImporteProvisionado}"/></Column>
+                        <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colNomina}"/></Column>
+                        <Column width="12rem" minScreenWidth="Desktop" demandPopin="false"><Text text="{i18n>colVolumen}"/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem type="Navigation" press=".onObraPress">
+                            <cells>
+                                <ObjectIdentifier title="{path: 'vista>centroLogistico', formatter: '.formatter.obra'}"
+                                    text="{= ${vista>moneda} &amp;&amp; ${vista>moneda} !== 'ARS' ? ${vista>moneda} : '' }"/>
+                                <Text text="{path: 'vista>reimputaciones', formatter: '.formatter.entero'}"/>
+                                <ObjectNumber number="{path: 'vista>importeReimputado', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                                <Text text="{path: 'vista>provisiones', formatter: '.formatter.entero'}"/>
+                                <ObjectNumber number="{path: 'vista>importeProvisionado', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                                <Text text="{path: 'vista>nomina', formatter: '.formatter.entero'}"/>
+                                <mc:StackedBarMicroChart class="volBarra" size="Responsive" height="1.25rem"
+                                    maxValue="{vista>/maxVolumen}" showLabels="false">
+                                    <mc:bars>
+                                        <mc:StackedBarMicroChartBar value="{vista>importeProvisionado}" valueColor="sapUiChartPaletteSequentialHue1Dark1"/>
+                                        <mc:StackedBarMicroChartBar value="{vista>importeReimputado}" valueColor="sapUiChartPaletteSequentialHue1Light1"/>
+                                    </mc:bars>
+                                </mc:StackedBarMicroChart>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

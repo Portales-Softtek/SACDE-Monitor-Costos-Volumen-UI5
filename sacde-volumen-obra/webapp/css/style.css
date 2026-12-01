@@ -1,0 +1,23 @@
+/* Tarjetas de totales */
+.volKpis {
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.volKpis .sapMGT {
+    margin: 0;
+}
+
+.volFiltros {
+    gap: 0.75rem 1.5rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.volFiltros > * {
+    min-width: 10rem;
+}
+
+.volBarra {
+    min-width: 8rem;
+}

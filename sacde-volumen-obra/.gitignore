@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.cf/
+.env
+default.env
+Makefile*.mta
+mta_archives
+mta-*
+resources
+archive.zip
+.*_mta_build_tmp

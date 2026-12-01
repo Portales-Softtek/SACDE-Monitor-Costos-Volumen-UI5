@@ -1,0 +1,184 @@
+<mvc:View
+    controllerName="sacde.volumen.obra.controller.Obra"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+
+    <f:DynamicPage id="paginaObra" headerExpanded="true" busy="{vista>/busy}">
+
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:breadcrumbs>
+                    <Breadcrumbs currentLocationText="{path: 'vista>/centro', formatter: '.formatter.obra'}">
+                        <Link text="{i18n>volver}" press=".onVolver"/>
+                    </Breadcrumbs>
+                </f:breadcrumbs>
+                <f:heading>
+                    <Title text="{vista>/titulo}"/>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{vista>/periodoTexto}"/>
+                </f:expandedContent>
+                <f:snappedContent>
+                    <Text text="{vista>/periodoTexto}"/>
+                </f:snappedContent>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <f:header>
+            <f:DynamicPageHeader pinnable="false">
+                <FlexBox class="volKpis" wrap="Wrap">
+                    <VBox class="sapUiMediumMarginEnd">
+                        <Label text="{i18n>kpiReimputaciones}"/>
+                        <ObjectNumber number="{path: 'vista>/totales/reimputaciones', formatter: '.formatter.entero'}" class="sapMObjectNumberLarge"/>
+                        <ObjectNumber number="{path: 'vista>/totales/importeReimputado', formatter: '.formatter.importe'}" unit="ARS"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd">
+                        <Label text="{i18n>kpiProvisiones}"/>
+                        <ObjectNumber number="{path: 'vista>/totales/provisiones', formatter: '.formatter.entero'}" class="sapMObjectNumberLarge"/>
+                        <ObjectNumber number="{path: 'vista>/totales/importeProvisionado', formatter: '.formatter.importe'}" unit="ARS"/>
+                    </VBox>
+                    <VBox>
+                        <Label text="{i18n>kpiNomina}"/>
+                        <ObjectNumber number="{path: 'vista>/totales/nomina', formatter: '.formatter.entero'}" class="sapMObjectNumberLarge"/>
+                        <Text text="{i18n>kpiNominaSub}"/>
+                    </VBox>
+                </FlexBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <f:content>
+            <IconTabBar id="tabsObra" selectedKey="{vista>/tab}" expandable="false" stretchContentHeight="false"
+                applyContentPadding="false" headerBackgroundDesign="Transparent">
+                <items>
+
+                    <!-- ── Provisiones ─────────────────────────────────────── -->
+                    <IconTabFilter key="PROVISION" text="{i18n>tabProvisiones}" count="{vista>/provisiones/total}">
+                        <MessageStrip text="{vista>/provisiones/aviso}" type="Information" showIcon="true"
+                            visible="{= !!${vista>/provisiones/aviso} }" class="sapUiSmallMargin"/>
+                        <Table items="{vista>/provisiones/filas}" growing="true" growingThreshold="50"
+                            noDataText="{i18n>sinDatos}" sticky="ColumnHeaders,HeaderToolbar">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <ToolbarSpacer/>
+                                    <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
+                                        enabled="{= ${vista>/provisiones/filas}.length > 0 }" press=".onExportar" app:tipo="provisiones"/>
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column width="8rem"><Text text="{i18n>colNroSolicitud}"/></Column>
+                                <Column width="6rem"><Text text="{i18n>colFecha}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colCuenta}"/></Column>
+                                <Column><Text text="{i18n>colObjetoCo}"/></Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colProveedor}"/></Column>
+                                <Column hAlign="End"><Text text="{i18n>colImporte}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colDocSap}"/></Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
+                                <Column><Text text="{i18n>colEstado}"/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{vista>nroSolicitud}"/>
+                                        <Text text="{path: 'vista>fecha', formatter: '.formatter.fecha'}"/>
+                                        <ObjectIdentifier title="{vista>cuenta}" text="{vista>descripcionCuenta}"/>
+                                        <ObjectIdentifier title="{parts: ['vista>ceco', 'vista>pep'], formatter: '.formatter.objetoCo'}" text="{vista>objetoCoTipo}"/>
+                                        <ObjectIdentifier title="{vista>nombreProveedor}" text="{vista>proveedor}"/>
+                                        <ObjectNumber number="{path: 'vista>importe', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                                        <ObjectIdentifier title="{vista>docSAP}" text="{= ${vista>docReversion} ? 'Rev. ' + ${vista>docReversion} : '' }"/>
+                                        <Text text="{= ${vista>nombreSolicitante} || ${vista>solicitante} }"/>
+                                        <ObjectStatus text="{path: 'vista>estado', formatter: '.formatter.estadoTexto'}"
+                                            state="{path: 'vista>estado', formatter: '.formatter.estadoState'}"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+
+                    <!-- ── Reimputaciones ──────────────────────────────────── -->
+                    <IconTabFilter key="REIMPUTACION" text="{i18n>tabReimputaciones}" count="{vista>/reimputaciones/total}">
+                        <MessageStrip text="{vista>/reimputaciones/aviso}" type="Information" showIcon="true"
+                            visible="{= !!${vista>/reimputaciones/aviso} }" class="sapUiSmallMargin"/>
+                        <Table items="{vista>/reimputaciones/filas}" growing="true" growingThreshold="50"
+                            noDataText="{i18n>sinDatos}" sticky="ColumnHeaders,HeaderToolbar">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <ToolbarSpacer/>
+                                    <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
+                                        enabled="{= ${vista>/reimputaciones/filas}.length > 0 }" press=".onExportar" app:tipo="reimputaciones"/>
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column width="8rem"><Text text="{i18n>colNroSolicitud}"/></Column>
+                                <Column width="6rem"><Text text="{i18n>colFecha}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colDocOrigen}"/></Column>
+                                <Column><Text text="{i18n>colEmisor}"/></Column>
+                                <Column><Text text="{i18n>colReceptor}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colObraDestino}"/></Column>
+                                <Column hAlign="End"><Text text="{i18n>colImporte}"/></Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colDocCO}"/></Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{vista>nroSolicitud}"/>
+                                        <Text text="{path: 'vista>fecha', formatter: '.formatter.fecha'}"/>
+                                        <Text text="{vista>docOrigenBelnr} / {vista>docOrigenItem}"/>
+                                        <Text text="{parts: ['vista>cecoEmisor', 'vista>pepEmisor'], formatter: '.formatter.objetoCo'}"/>
+                                        <Text text="{parts: ['vista>cecoReceptor', 'vista>pepReceptor'], formatter: '.formatter.objetoCo'}"/>
+                                        <Text text="{vista>centroLogisticoReceptor}"/>
+                                        <ObjectNumber number="{path: 'vista>importe', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                                        <ObjectIdentifier title="{vista>docCO}" text="{= ${vista>docFI} ? 'FI ' + ${vista>docFI} : '' }"/>
+                                        <Text text="{vista>solicitante}"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+
+                    <!-- ── Nómina ──────────────────────────────────────────── -->
+                    <IconTabFilter key="NOMINA" text="{i18n>tabNomina}" count="{vista>/nomina/total}">
+                        <MessageStrip text="{vista>/nomina/aviso}" type="Information" showIcon="true"
+                            visible="{= !!${vista>/nomina/aviso} }" class="sapUiSmallMargin"/>
+                        <Table items="{vista>/nomina/filas}" growing="true" growingThreshold="50"
+                            noDataText="{i18n>sinDatos}" sticky="ColumnHeaders,HeaderToolbar">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <ToolbarSpacer/>
+                                    <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
+                                        enabled="{= ${vista>/nomina/filas}.length > 0 }" press=".onExportar" app:tipo="nomina"/>
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column width="6rem"><Text text="{i18n>colFechaEnvio}"/></Column>
+                                <Column><Text text="{i18n>colEmpleado}"/></Column>
+                                <Column><Text text="{i18n>colObjetoActual}"/></Column>
+                                <Column><Text text="{i18n>colObjetoSugerido}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colMotivo}"/></Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
+                                <Column><Text text="{i18n>colEstado}"/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{path: 'vista>fecha', formatter: '.formatter.fecha'}"/>
+                                        <ObjectIdentifier title="{vista>nombreEmpleado}" text="{vista>legajo}"/>
+                                        <ObjectIdentifier title="{parts: ['vista>cecoActual', 'vista>pepActual'], formatter: '.formatter.objetoCo'}" text="{vista>objetoActualTipo}"/>
+                                        <ObjectIdentifier title="{parts: ['vista>cecoSugerido', 'vista>pepSugerido'], formatter: '.formatter.objetoCo'}" text="{vista>objetoSugeridoTipo}"/>
+                                        <Text text="{vista>motivoSugerencia}" maxLines="2"/>
+                                        <Text text="{vista>solicitante}"/>
+                                        <ObjectStatus text="{vista>estado}" state="{path: 'vista>estado', formatter: '.formatter.estadoState'}"
+                                            icon="sap-icon://paper-plane"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+
+                </items>
+            </IconTabBar>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>
