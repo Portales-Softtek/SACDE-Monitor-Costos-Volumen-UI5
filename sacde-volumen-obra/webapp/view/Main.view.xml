@@ -16,7 +16,8 @@
                 </f:heading>
                 <f:actions>
                     <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
-                        enabled="{= ${vista>/obras}.length > 0 }" press=".onExportar"/>
+                        enabled="{= ${vista>/tab} === 'documentos' ? ${vista>/documentos/filas}.length > 0 : ${vista>/obras}.length > 0 }"
+                        press=".onExportar"/>
                 </f:actions>
             </f:DynamicPageTitle>
         </f:title>
@@ -156,9 +157,6 @@
                         <headerToolbar>
                             <OverflowToolbar>
                                 <Title text="{i18n>tituloReimpDocumento}" level="H2"/>
-                                <ToolbarSpacer/>
-                                <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
-                                    enabled="{= ${vista>/documentos/filas}.length > 0 }" press=".onExportarDocumentos"/>
                             </OverflowToolbar>
                         </headerToolbar>
                         <columns>

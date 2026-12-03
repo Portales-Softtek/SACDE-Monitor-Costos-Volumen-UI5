@@ -248,7 +248,13 @@ sap.ui.define([
             return this._texto("porObra", [(aObras || []).length]);
         },
 
+        // Exporta lo que se está viendo: con la pestaña «Reimputaciones por
+        // documento» activa, el listado de reimputaciones; si no, el agrupado por obra.
         onExportar() {
+            if (this.getView().getModel("vista").getProperty("/tab") === "documentos") {
+                this.onExportarDocumentos();
+                return;
+            }
             const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
             const aFilas = this.getView().getModel("vista").getProperty("/obras")
                 .map(o => ({ ...o, centroLogistico: formatter.obra(o.centroLogistico), tipoCentro: formatter.tipoCentroTexto(o.tipoCentro) }));
