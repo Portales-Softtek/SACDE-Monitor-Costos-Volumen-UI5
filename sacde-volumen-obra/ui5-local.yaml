@@ -18,7 +18,7 @@ server:
           url: https://ui5.sap.com
         backend:
           - path: /reporting
-            url: http://localhost:4004
+            url: http://localhost:4005
             headers:
               Authorization: "Basic bWF0aWFzLnJlcG9ydGluZzo="
     - name: fiori-tools-appreload

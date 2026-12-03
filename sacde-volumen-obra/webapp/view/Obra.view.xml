@@ -3,7 +3,8 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:f="sap.f"
-    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"
+    xmlns:core="sap.ui.core">
 
     <f:DynamicPage id="paginaObra" headerExpanded="true" busy="{vista>/busy}">
 
@@ -57,13 +58,47 @@
                     <IconTabFilter key="PROVISION" text="{i18n>tabProvisiones}" count="{vista>/provisiones/total}">
                         <MessageStrip text="{vista>/provisiones/aviso}" type="Information" showIcon="true"
                             visible="{= !!${vista>/provisiones/aviso} }" class="sapUiSmallMargin"/>
-                        <Table items="{vista>/provisiones/filas}" growing="true" growingThreshold="50"
+                        <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblFechaProvision}"/>
+                                <DateRangeSelection dateValue="{fil>/provisiones/fechaDesde}" secondDateValue="{fil>/provisiones/fechaHasta}"
+                                    change=".onFiltroChange" displayFormat="dd/MM/yyyy" delimiter=" - " placeholder="{i18n>phFecha}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblPep}"/>
+                                <Input value="{fil>/provisiones/pep}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblDocFI}"/>
+                                <Input value="{fil>/provisiones/docFI}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblOC}"/>
+                                <Input value="{fil>/provisiones/oc}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblSolicitante}"/>
+                                <Input value="{fil>/provisiones/solicitante}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblEstado}"/>
+                                <Select selectedKey="{fil>/provisiones/estado}" change=".onFiltroChange">
+                                    <items>
+                                        <core:Item key="" text="{i18n>selTodos}"/>
+                                        <core:Item key="Aprobado" text="Contabilizada"/>
+                                        <core:Item key="Revertida" text="Revertida"/>
+                                    </items>
+                                </Select>
+                            </VBox>
+                            <Button text="{i18n>filtroLimpiar}" icon="sap-icon://clear-filter" type="Transparent" press=".onLimpiarFiltros" app:tipo="provisiones"/>
+                        </HBox>
+                        <Table items="{vista>/provisiones/visibles}" growing="true" growingThreshold="50"
                             noDataText="{i18n>sinDatos}" sticky="ColumnHeaders,HeaderToolbar">
                             <headerToolbar>
                                 <OverflowToolbar>
                                     <ToolbarSpacer/>
                                     <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
-                                        enabled="{= ${vista>/provisiones/filas}.length > 0 }" press=".onExportar" app:tipo="provisiones"/>
+                                        enabled="{= ${vista>/provisiones/visibles}.length > 0 }" press=".onExportar" app:tipo="provisiones"/>
                                 </OverflowToolbar>
                             </headerToolbar>
                             <columns>
@@ -100,13 +135,37 @@
                     <IconTabFilter key="REIMPUTACION" text="{i18n>tabReimputaciones}" count="{vista>/reimputaciones/total}">
                         <MessageStrip text="{vista>/reimputaciones/aviso}" type="Information" showIcon="true"
                             visible="{= !!${vista>/reimputaciones/aviso} }" class="sapUiSmallMargin"/>
-                        <Table items="{vista>/reimputaciones/filas}" growing="true" growingThreshold="50"
+                        <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblFechaContabilizacion}"/>
+                                <DateRangeSelection dateValue="{fil>/reimputaciones/fechaDesde}" secondDateValue="{fil>/reimputaciones/fechaHasta}"
+                                    change=".onFiltroChange" displayFormat="dd/MM/yyyy" delimiter=" - " placeholder="{i18n>phFecha}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblEmisor}"/>
+                                <Input value="{fil>/reimputaciones/emisor}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblReceptor}"/>
+                                <Input value="{fil>/reimputaciones/receptor}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblDocFI}"/>
+                                <Input value="{fil>/reimputaciones/docFI}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblSolicitante}"/>
+                                <Input value="{fil>/reimputaciones/solicitante}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <Button text="{i18n>filtroLimpiar}" icon="sap-icon://clear-filter" type="Transparent" press=".onLimpiarFiltros" app:tipo="reimputaciones"/>
+                        </HBox>
+                        <Table items="{vista>/reimputaciones/visibles}" growing="true" growingThreshold="50"
                             noDataText="{i18n>sinDatos}" sticky="ColumnHeaders,HeaderToolbar">
                             <headerToolbar>
                                 <OverflowToolbar>
                                     <ToolbarSpacer/>
                                     <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
-                                        enabled="{= ${vista>/reimputaciones/filas}.length > 0 }" press=".onExportar" app:tipo="reimputaciones"/>
+                                        enabled="{= ${vista>/reimputaciones/visibles}.length > 0 }" press=".onExportar" app:tipo="reimputaciones"/>
                                 </OverflowToolbar>
                             </headerToolbar>
                             <columns>
@@ -117,7 +176,7 @@
                                 <Column><Text text="{i18n>colReceptor}"/></Column>
                                 <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colObraDestino}"/></Column>
                                 <Column hAlign="End"><Text text="{i18n>colImporte}"/></Column>
-                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colDocCO}"/></Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colDocFI}"/></Column>
                                 <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
                             </columns>
                             <items>
@@ -130,7 +189,7 @@
                                         <Text text="{parts: ['vista>cecoReceptor', 'vista>pepReceptor'], formatter: '.formatter.objetoCo'}"/>
                                         <Text text="{vista>centroLogisticoReceptor}"/>
                                         <ObjectNumber number="{path: 'vista>importe', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
-                                        <ObjectIdentifier title="{vista>docCO}" text="{= ${vista>docFI} ? 'FI ' + ${vista>docFI} : '' }"/>
+                                        <Text text="{vista>docFI}"/>
                                         <Text text="{vista>solicitante}"/>
                                     </cells>
                                 </ColumnListItem>
@@ -142,13 +201,46 @@
                     <IconTabFilter key="NOMINA" text="{i18n>tabNomina}" count="{vista>/nomina/total}">
                         <MessageStrip text="{vista>/nomina/aviso}" type="Information" showIcon="true"
                             visible="{= !!${vista>/nomina/aviso} }" class="sapUiSmallMargin"/>
-                        <Table items="{vista>/nomina/filas}" growing="true" growingThreshold="50"
+                        <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblFechaEnvio}"/>
+                                <DateRangeSelection dateValue="{fil>/nomina/fechaDesde}" secondDateValue="{fil>/nomina/fechaHasta}"
+                                    change=".onFiltroChange" displayFormat="dd/MM/yyyy" delimiter=" - " placeholder="{i18n>phFecha}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblEmpleado}"/>
+                                <Input value="{fil>/nomina/empleado}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblCentroCostos}" tooltip="{i18n>ayudaObjetoActualSugerido}"/>
+                                <Input value="{fil>/nomina/ceco}" change=".onFiltroChange" placeholder="{i18n>phBuscar}" tooltip="{i18n>ayudaObjetoActualSugerido}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblPep}" tooltip="{i18n>ayudaObjetoActualSugerido}"/>
+                                <Input value="{fil>/nomina/pep}" change=".onFiltroChange" placeholder="{i18n>phBuscar}" tooltip="{i18n>ayudaObjetoActualSugerido}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblSolicitante}"/>
+                                <Input value="{fil>/nomina/solicitante}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblEstado}"/>
+                                <Select selectedKey="{fil>/nomina/estado}" change=".onFiltroChange">
+                                    <items>
+                                        <core:Item key="" text="{i18n>selTodos}"/>
+                                        <core:Item key="Enviado a SAP" text="{i18n>estadoEnviadoSAP}"/>
+                                    </items>
+                                </Select>
+                            </VBox>
+                            <Button text="{i18n>filtroLimpiar}" icon="sap-icon://clear-filter" type="Transparent" press=".onLimpiarFiltros" app:tipo="nomina"/>
+                        </HBox>
+                        <Table items="{vista>/nomina/visibles}" growing="true" growingThreshold="50"
                             noDataText="{i18n>sinDatos}" sticky="ColumnHeaders,HeaderToolbar">
                             <headerToolbar>
                                 <OverflowToolbar>
                                     <ToolbarSpacer/>
                                     <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
-                                        enabled="{= ${vista>/nomina/filas}.length > 0 }" press=".onExportar" app:tipo="nomina"/>
+                                        enabled="{= ${vista>/nomina/visibles}.length > 0 }" press=".onExportar" app:tipo="nomina"/>
                                 </OverflowToolbar>
                             </headerToolbar>
                             <columns>

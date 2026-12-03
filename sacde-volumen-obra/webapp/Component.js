@@ -32,7 +32,8 @@ sap.ui.define([
             this.setModel(models.createDeviceModel(), "device");
             // Filtros compartidos entre la lista de obras y el detalle, para que al
             // volver de una obra se mantenga lo que el usuario había buscado.
-            this.setModel(new JSONModel({ ..._periodoPorDefecto(), centro: "", tipo: "" }), "filtros");
+            // tipoCentro: OBRA (por defecto, sin sede) | SEDE | TODOS.
+            this.setModel(new JSONModel({ ..._periodoPorDefecto(), centro: "", tipo: "", tipoCentro: "OBRA" }), "filtros");
 
             this.getRouter().initialize();
         },
@@ -52,12 +53,14 @@ sap.ui.define([
             // tipo y centro son opcionales: si no vienen en la URL es «todos».
             oFiltros.setProperty("/tipo", oQuery.tipo || "");
             oFiltros.setProperty("/centro", oQuery.centro || "");
+            // Sin tipoCentro en la URL (links viejos) se muestran solo las obras.
+            oFiltros.setProperty("/tipoCentro", oQuery.tipoCentro || "OBRA");
             return oFiltros.getData();
         },
 
         queryDeFiltros() {
             const o = this.getModel("filtros").getData();
-            const oQuery = { desde: o.desde, hasta: o.hasta };
+            const oQuery = { desde: o.desde, hasta: o.hasta, tipoCentro: o.tipoCentro || "OBRA" };
             if (o.tipo) { oQuery.tipo = o.tipo; }
             if (o.centro) { oQuery.centro = o.centro; }
             return oQuery;

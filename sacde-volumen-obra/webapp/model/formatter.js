@@ -49,6 +49,15 @@ sap.ui.define([
 
         estadoTexto(sEstado) {
             return sEstado === "Aprobado" ? "Contabilizada" : sEstado;
+        },
+
+        // OBRA | SEDE (CeCo del ABM SEDE)
+        tipoCentroTexto(sTipo) {
+            return sTipo === "SEDE" ? "Sede" : "Obra";
+        },
+
+        tipoCentroState(sTipo) {
+            return sTipo === "SEDE" ? "Indication05" : "None";
         }
     };
 });

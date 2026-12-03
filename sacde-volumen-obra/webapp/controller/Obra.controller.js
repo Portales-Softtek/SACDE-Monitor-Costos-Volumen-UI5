@@ -16,13 +16,14 @@ sap.ui.define([
     const ENTIDADES = { provisiones: "Provisiones", reimputaciones: "Reimputaciones", nomina: "Nomina" };
     const TAB_POR_TIPO = { PROVISION: "PROVISION", REIMPUTACION: "REIMPUTACION", NOMINA: "NOMINA" };
 
-    const _vacio = () => ({ filas: [], total: 0, aviso: "" });
+    const _vacio = () => ({ filas: [], visibles: [], total: 0, aviso: "" });
 
     return Controller.extend("sacde.volumen.obra.controller.Obra", {
         formatter,
 
         onInit() {
             this.getView().setModel(new JSONModel({}), "vista");
+            this.getView().setModel(new JSONModel(this._filtrosVacios()), "fil");
             this.getOwnerComponent().getRouter().getRoute("obra")
                 .attachPatternMatched(this._onRuta, this);
         },
@@ -36,7 +37,8 @@ sap.ui.define([
             const oFiltros = {
                 centro: oArgs.centro,
                 desde: oQuery.desde || oFiltrosApp.desde,
-                hasta: oQuery.hasta || oFiltrosApp.hasta
+                hasta: oQuery.hasta || oFiltrosApp.hasta,
+                tipoCentro: oQuery.tipoCentro || oFiltrosApp.tipoCentro || "OBRA"
             };
 
             this.getView().getModel("vista").setData({
@@ -44,7 +46,7 @@ sap.ui.define([
                 centro: oFiltros.centro,
                 titulo: oFiltros.centro === Service.SIN_OBRA
                     ? formatter.obra(null)
-                    : this._texto("obraTitulo", [oFiltros.centro]),
+                    : this._texto(oFiltros.tipoCentro === "SEDE" ? "obraTituloSede" : "obraTitulo", [oFiltros.centro]),
                 periodoTexto: this._texto("periodo", [formatter.fecha(oFiltros.desde), formatter.fecha(oFiltros.hasta)]),
                 tab: TAB_POR_TIPO[oQuery.tipo] || "REIMPUTACION",
                 totales: {},
@@ -53,6 +55,7 @@ sap.ui.define([
                 nomina: _vacio()
             });
             this._filtros = oFiltros;
+            this.getView().getModel("fil").setData(this._filtrosVacios());
             this._cargar(oFiltros);
         },
 
@@ -70,14 +73,77 @@ sap.ui.define([
                     const { filas, total } = aDetalles[i];
                     oVista.setProperty("/" + sTab, {
                         filas,
+                        visibles: filas,
                         total,
                         aviso: total > filas.length ? this._texto("topeAlcanzado", [filas.length, total]) : ""
                     });
                 });
+                this._aplicarFiltros();
             } catch (e) {
                 MessageBox.error(e.message);
             } finally {
                 oVista.setProperty("/busy", false);
+            }
+        },
+
+        _filtrosVacios() {
+            return {
+                provisiones: { fechaDesde: null, fechaHasta: null, pep: "", docFI: "", oc: "", solicitante: "", estado: "" },
+                reimputaciones: { fechaDesde: null, fechaHasta: null, emisor: "", receptor: "", docFI: "", solicitante: "" },
+                nomina: { fechaDesde: null, fechaHasta: null, empleado: "", ceco: "", pep: "", solicitante: "", estado: "" }
+            };
+        },
+
+        onFiltroChange() {
+            this._aplicarFiltros();
+        },
+
+        onLimpiarFiltros(oEvent) {
+            const sTab = oEvent.getSource().data("tipo");
+            this.getView().getModel("fil").setProperty(`/${sTab}`, this._filtrosVacios()[sTab]);
+            this._aplicarFiltros();
+        },
+
+        // Filtra en cliente las filas ya cargadas de cada pestaña, con los mismos
+        // criterios que las apps de Provisiones, Reimputaciones y Nómina.
+        _aplicarFiltros() {
+            const oVista = this.getView().getModel("vista");
+            const oFil = this.getView().getModel("fil").getData();
+            ["provisiones", "reimputaciones", "nomina"].forEach(sTab => {
+                const aFilas = oVista.getProperty(`/${sTab}/filas`) || [];
+                oVista.setProperty(`/${sTab}/visibles`, aFilas.filter(oFila => this._coincide(sTab, oFila, oFil[sTab])));
+            });
+        },
+
+        _coincide(sTab, oFila, oF) {
+            const iso = d => d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : null;
+            const contiene = (sValor, sBuscado) => !sBuscado || String(sValor ?? "").toLowerCase().includes(sBuscado.trim().toLowerCase());
+            const fecha = String(oFila.fecha ?? "").slice(0, 10);
+            const desde = iso(oF.fechaDesde);
+            const hasta = iso(oF.fechaHasta);
+            if (desde && fecha < desde) { return false; }
+            if (hasta && fecha > hasta) { return false; }
+
+            switch (sTab) {
+                case "provisiones":
+                    return (!oF.estado || oFila.estado === oF.estado)
+                        && contiene(oFila.pep, oF.pep)
+                        && contiene(oFila.docSAP, oF.docFI)
+                        && contiene(oFila.ordenCompra, oF.oc)
+                        && (contiene(oFila.solicitante, oF.solicitante) || contiene(oFila.nombreSolicitante, oF.solicitante));
+                case "reimputaciones":
+                    return (contiene(oFila.cecoEmisor, oF.emisor) || contiene(oFila.pepEmisor, oF.emisor))
+                        && (contiene(oFila.cecoReceptor, oF.receptor) || contiene(oFila.pepReceptor, oF.receptor))
+                        && contiene(oFila.docFI, oF.docFI)
+                        && contiene(oFila.solicitante, oF.solicitante);
+                case "nomina":
+                    return (!oF.estado || oFila.estado === oF.estado)
+                        && (contiene(oFila.legajo, oF.empleado) || contiene(oFila.nombreEmpleado, oF.empleado))
+                        && (contiene(oFila.cecoActual, oF.ceco) || contiene(oFila.cecoSugerido, oF.ceco))
+                        && (contiene(oFila.pepActual, oF.pep) || contiene(oFila.pepSugerido, oF.pep))
+                        && contiene(oFila.solicitante, oF.solicitante);
+                default:
+                    return true;
             }
         },
 
@@ -102,12 +168,12 @@ sap.ui.define([
                 return;
             }
             this.getOwnerComponent().getRouter().navTo("main",
-                { "?query": { desde: this._filtros.desde, hasta: this._filtros.hasta } }, true);
+                { "?query": { desde: this._filtros.desde, hasta: this._filtros.hasta, tipoCentro: this._filtros.tipoCentro } }, true);
         },
 
         onExportar(oEvent) {
             const sTab = oEvent.getSource().data("tipo");
-            const aFilas = this.getView().getModel("vista").getProperty(`/${sTab}/filas`);
+            const aFilas = this.getView().getModel("vista").getProperty(`/${sTab}/visibles`) || [];
             const sObra = formatter.obra(this._filtros.centro).replace(/\s+/g, "_");
             const oSheet = new Spreadsheet({
                 workbook: { columns: this._columnasExcel(sTab) },
@@ -147,7 +213,7 @@ sap.ui.define([
                     texto("Ejercicio", "docOrigenEjercicio"), texto("Elemento de coste", "elementoCosto"),
                     texto(t("colEmisor"), "emisor"), texto(t("colReceptor"), "receptor"),
                     texto(t("colObraDestino"), "centroLogisticoReceptor"), importe(t("colImporte"), "importe"),
-                    texto("Moneda", "moneda"), texto(t("colDocCO"), "docCO"), texto(t("colDocFI"), "docFI"),
+                    texto("Moneda", "moneda"), texto(t("colDocFI"), "docFI"),
                     texto(t("colSolicitante"), "solicitante"), texto("Aprobador", "aprobador")];
             }
             return [obra, fecha(t("colFechaEnvio"), "fecha"), texto(t("colLegajo"), "legajo"),

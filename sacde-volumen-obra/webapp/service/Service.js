@@ -7,8 +7,11 @@ sap.ui.define([], function () {
     // cientos; si se pasa, la vista avisa que hay más y conviene acotar fechas.
     const TOPE_DETALLE = 5000;
 
-    // Obra "sin asignar": movimientos cuya obra todavía no se completó.
+    // Obra "sin asignar": movimientos sin obra en el maestro de SAP ni guardada.
     const SIN_OBRA = "-";
+
+    // tipoCentro de la app → parámetro del servicio. TODOS = sin filtro.
+    const _tipoCentro = s => (s && s !== "TODOS" ? s : "");
 
     async function _get(sUrl) {
         const response = await fetch(sUrl, { headers: { Accept: "application/json" } });
@@ -37,10 +40,10 @@ sap.ui.define([], function () {
     const _fecha = s => s || "null";
 
     // Totales por obra. centro "-" = movimientos sin obra.
-    async function getVolumen({ desde, hasta, centro, tipo } = {}) {
+    async function getVolumen({ desde, hasta, centro, tipo, tipoCentro } = {}) {
         const sCentro = centro === SIN_OBRA ? "" : centro;
         const sUrl = `${_base}volumenPorObra(desde=${_fecha(desde)},hasta=${_fecha(hasta)},` +
-            `centro=${_str(sCentro)},tipo=${_str(tipo)})`;
+            `centro=${_str(sCentro)},tipo=${_str(tipo)},tipoCentro=${_str(_tipoCentro(tipoCentro))})`;
         let aFilas = (await _get(sUrl)).value || [];
         if (centro === SIN_OBRA) {
             aFilas = aFilas.filter(r => !r.centroLogistico);
@@ -48,43 +51,26 @@ sap.ui.define([], function () {
         return aFilas;
     }
 
-    // Acción de Soporte: completa la obra de los registros pendientes (ver docs).
-    async function completarObras() {
-        const csrf = await _csrf();
-        const response = await fetch(`${_base}completarObras`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": csrf },
-            body: "{}"
-        });
-        if (response.status === 403) {
-            throw new Error("No tiene el rol Soporte (SACDE-Monitor-Soporte).");
-        }
-        if (!response.ok) {
-            throw await _error(response);
-        }
-        return response.json();
-    }
-
-    async function _csrf() {
-        const response = await fetch(_base, { headers: { "X-CSRF-Token": "Fetch" } });
-        return response.headers.get("X-CSRF-Token");
-    }
-
     // Obras con movimientos, para el value help del filtro.
-    async function getCentros() {
-        const oData = await _get(`${_base}centrosLogisticos()`);
+    async function getCentros(tipoCentro) {
+        const oData = await _get(`${_base}centrosLogisticos(tipoCentro=${_str(_tipoCentro(tipoCentro))})`);
         return oData.value || [];
     }
 
-    // Detalle de una obra: sEntidad = Provisiones | Reimputaciones | Nomina.
-    async function getDetalle(sEntidad, { centro, desde, hasta }) {
-        const aCond = [
-            centro === SIN_OBRA ? "centroLogistico eq null" : `centroLogistico eq ${_str(centro)}`
-        ];
+    // Detalle: sEntidad = Provisiones | Reimputaciones | Nomina. Sin centro = todas
+    // las obras (pestaña «por documento»); "-" = sin obra.
+    async function getDetalle(sEntidad, { centro, desde, hasta, tipoCentro }) {
+        const aCond = [];
+        if (centro === SIN_OBRA) {
+            aCond.push("centroLogistico eq null");
+        } else if (centro) {
+            aCond.push(`centroLogistico eq ${_str(centro)}`);
+        }
+        if (_tipoCentro(tipoCentro)) { aCond.push(`tipoCentro eq ${_str(_tipoCentro(tipoCentro))}`); }
         if (desde) { aCond.push(`fecha ge ${desde}`); }
         if (hasta) { aCond.push(`fecha le ${hasta}`); }
-        const sUrl = `${_base}${sEntidad}?$count=true&$top=${TOPE_DETALLE}` +
-            `&$orderby=fecha desc&$filter=${encodeURIComponent(aCond.join(" and "))}`;
+        const sFiltro = aCond.length ? `&$filter=${encodeURIComponent(aCond.join(" and "))}` : "";
+        const sUrl = `${_base}${sEntidad}?$count=true&$top=${TOPE_DETALLE}&$orderby=fecha desc${sFiltro}`;
         const oData = await _get(sUrl);
         return { filas: oData.value || [], total: oData["@odata.count"] ?? (oData.value || []).length };
     }
@@ -95,7 +81,6 @@ sap.ui.define([], function () {
         init(sBase) { _base = sBase; },
         getVolumen,
         getCentros,
-        completarObras,
         getDetalle
     };
 });

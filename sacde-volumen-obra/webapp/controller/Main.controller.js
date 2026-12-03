@@ -25,20 +25,16 @@ sap.ui.define([
                 maxVolumen: 0,
                 haySinObra: false,
                 hayOtrasMonedas: false,
-                // TEMPORAL: el botón Completar obras queda visible hasta probar con el rol Soporte.
-                esSoporte: true
+                tab: "obras",
+                // La pestaña «Reimputaciones por documento» solo se ve con la búsqueda
+                // por Tipo = Reimputaciones (filtro o tarjeta).
+                verDocumentos: false,
+                // Reimputaciones por documento: se cargan con la búsqueda por Reimputaciones.
+                documentos: this._documentosVacio()
             }), "vista");
             this.getOwnerComponent().getRouter().getRoute("main")
                 .attachPatternMatched(this._onRuta, this);
-            // Requisito final (cuando exista el rol): ocultar el botón si el usuario no es Soporte.
-            // this._verificarSoporte();
         },
-
-        // async _verificarSoporte() {
-        //     const oUser = await fetch("/user-api/currentUser").then(r => r.json());
-        //     const bEsSoporte = (oUser.scopes || []).some(s => s.endsWith(".Soporte"));
-        //     this.getView().getModel("vista").setProperty("/esSoporte", bEsSoporte);
-        // },
 
         _onRuta(oEvent) {
             this.getOwnerComponent().filtrosDesdeQuery(oEvent.getParameter("arguments")["?query"]);
@@ -63,27 +59,8 @@ sap.ui.define([
             }
         },
 
-        // Completa la obra de los registros pendientes (acción de Soporte, puede tardar).
-        onCompletarObras() {
-            MessageBox.confirm(this._texto("completarObrasConfirm"), {
-                onClose: async sAccion => {
-                    if (sAccion !== MessageBox.Action.OK) { return; }
-                    const oVista = this.getView().getModel("vista");
-                    oVista.setProperty("/busy", true);
-                    try {
-                        const r = await Service.completarObras();
-                        const sSinResolver = (r.objetosSinResolver || []).join(", ") || "-";
-                        MessageBox.information(this._texto("completarObrasResultado",
-                            [r.provisiones, r.reimputaciones, r.reimputacionesReceptor, r.nomina, sSinResolver]));
-                        this._centros = null;
-                        await this._cargar();
-                    } catch (e) {
-                        MessageBox.error(e.message);
-                    } finally {
-                        oVista.setProperty("/busy", false);
-                    }
-                }
-            });
+        _documentosVacio() {
+            return { filas: [], total: 0, aviso: "", busy: false, cargado: false };
         },
 
         // Value help de Obra: lista de centros logísticos con movimientos.
@@ -102,10 +79,13 @@ sap.ui.define([
                 this.getView().addDependent(this._oDialogObra);
             }
             this._oDialogObra.open();
-            if (!this._centros) {
+            // La lista depende del tipo de centro elegido (obras, sede o todos).
+            const sTipoCentro = oFiltros.getProperty("/tipoCentro");
+            if (!this._centros || this._centrosTipo !== sTipoCentro) {
                 this._oDialogObra.setBusy(true);
                 try {
-                    this._centros = await Service.getCentros();
+                    this._centros = await Service.getCentros(sTipoCentro);
+                    this._centrosTipo = sTipoCentro;
                     this._filtrarObras("");
                 } catch (e) {
                     MessageBox.error(e.message);
@@ -136,6 +116,9 @@ sap.ui.define([
             const oObra = oEvent.getSource().getBindingContext("vista").getObject();
             const oQuery = this.getOwnerComponent().queryDeFiltros();
             delete oQuery.centro;
+            // Un mismo centro puede tener una fila de obra y otra de sede: el detalle
+            // muestra la que se eligió.
+            oQuery.tipoCentro = oObra.tipoCentro || "OBRA";
             this.getOwnerComponent().getRouter().navTo("obra", {
                 centro: oObra.centroLogistico || Service.SIN_OBRA,
                 "?query": oQuery
@@ -144,6 +127,18 @@ sap.ui.define([
 
         async _cargar() {
             const oVista = this.getView().getModel("vista");
+            // Se mira el tipo de la búsqueda aplicada, no el del combo mientras se edita.
+            const bVerDocumentos = this.getOwnerComponent().getModel("filtros").getProperty("/tipo") === "REIMPUTACION";
+            oVista.setProperty("/verDocumentos", bVerDocumentos);
+            if (!bVerDocumentos) {
+                oVista.setProperty("/tab", "obras");
+            }
+            oVista.setProperty("/documentos", this._documentosVacio());
+            // Se carga junto con la búsqueda (no al abrir la pestaña) para que el
+            // contador de la pestaña muestre el total desde el principio.
+            if (bVerDocumentos) {
+                this._cargarDocumentos();
+            }
             oVista.setProperty("/busy", true);
             try {
                 const aObras = await Service.getVolumen(this.getOwnerComponent().getModel("filtros").getData());
@@ -160,6 +155,72 @@ sap.ui.define([
             } finally {
                 oVista.setProperty("/busy", false);
             }
+        },
+
+        // Respaldo: normalmente ya se cargó con la búsqueda; si falló, se reintenta
+        // al abrir la pestaña (sin duplicar una carga en curso).
+        onTabSelect(oEvent) {
+            const oDocs = this.getView().getModel("vista").getProperty("/documentos");
+            if (oEvent.getParameter("key") === "documentos" && !oDocs.cargado && !oDocs.busy) {
+                this._cargarDocumentos();
+            }
+        },
+
+        // Todas las reimputaciones del período, una fila por documento, sin agrupar
+        // por obra. Respeta los filtros de arriba (obra y tipo de centro).
+        async _cargarDocumentos() {
+            const oVista = this.getView().getModel("vista");
+            const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
+            oVista.setProperty("/documentos/busy", true);
+            try {
+                const { filas, total } = await Service.getDetalle("Reimputaciones", {
+                    centro: oFiltros.centro || undefined,
+                    desde: oFiltros.desde,
+                    hasta: oFiltros.hasta,
+                    tipoCentro: oFiltros.tipoCentro
+                });
+                oVista.setProperty("/documentos", {
+                    filas,
+                    total,
+                    aviso: total > filas.length ? this._texto("topeAlcanzado", [filas.length, total]) : "",
+                    busy: false,
+                    cargado: true
+                });
+            } catch (e) {
+                oVista.setProperty("/documentos/busy", false);
+                MessageBox.error(e.message);
+            }
+        },
+
+        onExportarDocumentos() {
+            const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
+            const texto = (label, property) => ({ label, property, type: EdmType.String });
+            const aFilas = this.getView().getModel("vista").getProperty("/documentos/filas").map(r => ({
+                ...r,
+                centroLogistico: formatter.obra(r.centroLogistico),
+                tipoCentro: formatter.tipoCentroTexto(r.tipoCentro),
+                emisor: formatter.objetoCo(r.cecoEmisor, r.pepEmisor),
+                receptor: formatter.objetoCo(r.cecoReceptor, r.pepReceptor)
+            }));
+            const oSheet = new Spreadsheet({
+                workbook: {
+                    columns: [
+                        texto(this._texto("colNroSolicitud"), "nroSolicitud"),
+                        { label: this._texto("colFecha"), property: "fecha", type: EdmType.Date, inputFormat: "yyyy-mm-dd", format: "dd/mm/yyyy" },
+                        texto(this._texto("colDocOrigen"), "docOrigenBelnr"), texto("Posición", "docOrigenItem"),
+                        texto("Ejercicio", "docOrigenEjercicio"), texto("Elemento de coste", "elementoCosto"),
+                        texto(this._texto("colObraOrigen"), "centroLogistico"), texto(this._texto("colTipoCentro"), "tipoCentro"),
+                        texto(this._texto("colEmisor"), "emisor"), texto(this._texto("colReceptor"), "receptor"),
+                        texto(this._texto("colObraDestino"), "centroLogisticoReceptor"),
+                        { label: this._texto("colImporte"), property: "importe", type: EdmType.Number, scale: 2, delimiter: true },
+                        texto("Moneda", "moneda"), texto(this._texto("colDocFI"), "docFI"),
+                        texto(this._texto("colSolicitante"), "solicitante"), texto("Aprobador", "aprobador")
+                    ]
+                },
+                dataSource: aFilas,
+                fileName: `Reimputaciones_por_documento_${oFiltros.desde || ""}_${oFiltros.hasta || ""}.xlsx`
+            });
+            oSheet.build().finally(() => oSheet.destroy());
         },
 
         // Totales de las tarjetas. Los importes suman solo ARS: sumar monedas
@@ -190,11 +251,12 @@ sap.ui.define([
         onExportar() {
             const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
             const aFilas = this.getView().getModel("vista").getProperty("/obras")
-                .map(o => ({ ...o, centroLogistico: formatter.obra(o.centroLogistico) }));
+                .map(o => ({ ...o, centroLogistico: formatter.obra(o.centroLogistico), tipoCentro: formatter.tipoCentroTexto(o.tipoCentro) }));
             const oSheet = new Spreadsheet({
                 workbook: {
                     columns: [
                         { label: this._texto("colObra"), property: "centroLogistico", type: EdmType.String },
+                        { label: this._texto("colTipoCentro"), property: "tipoCentro", type: EdmType.String },
                         { label: "Moneda", property: "moneda", type: EdmType.String },
                         { label: this._texto("colReimputaciones"), property: "reimputaciones", type: EdmType.Number },
                         { label: this._texto("colImporteReimputado"), property: "importeReimputado", type: EdmType.Number, scale: 2, delimiter: true },

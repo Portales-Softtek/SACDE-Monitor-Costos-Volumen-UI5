@@ -15,9 +15,6 @@
                     <Title text="{i18n>appTitle}"/>
                 </f:heading>
                 <f:actions>
-                    <!-- Solo Soporte. TEMPORAL: visible para todos hasta probar con el rol real (ver controller, onInit). -->
-                    <Button text="{i18n>completarObras}" icon="sap-icon://synchronize" type="Transparent"
-                        visible="{vista>/esSoporte}" press=".onCompletarObras"/>
                     <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
                         enabled="{= ${vista>/obras}.length > 0 }" press=".onExportar"/>
                 </f:actions>
@@ -47,6 +44,14 @@
                             <core:Item key="PROVISION" text="{i18n>tipoProvisiones}"/>
                             <core:Item key="REIMPUTACION" text="{i18n>tipoReimputaciones}"/>
                             <core:Item key="NOMINA" text="{i18n>tipoNomina}"/>
+                        </Select>
+                    </VBox>
+                    <VBox>
+                        <Label text="{i18n>filtroTipoCentro}" labelFor="fTipoCentro"/>
+                        <Select id="fTipoCentro" selectedKey="{filtros>/tipoCentro}">
+                            <core:Item key="OBRA" text="{i18n>tipoCentroObras}"/>
+                            <core:Item key="SEDE" text="{i18n>tipoCentroSede}"/>
+                            <core:Item key="TODOS" text="{i18n>tipoCentroTodos}"/>
                         </Select>
                     </VBox>
                     <Button text="{i18n>buscar}" type="Emphasized" press=".onBuscar"/>
@@ -91,6 +96,12 @@
                 <MessageStrip text="{i18n>otrasMonedas}" type="Information" showIcon="true"
                     visible="{vista>/hayOtrasMonedas}" class="sapUiSmallMarginBottom"/>
 
+                <IconTabBar id="tabsVolumen" selectedKey="{vista>/tab}" select=".onTabSelect" expandable="false"
+                    applyContentPadding="false" headerBackgroundDesign="Transparent">
+                    <items>
+
+                <!-- ── Por obra (agrupado) ─────────────────────────────── -->
+                <IconTabFilter key="obras" text="{i18n>tabPorObra}" count="{= ${vista>/obras}.length }">
                 <Table id="tablaObras" items="{vista>/obras}" noDataText="{i18n>sinDatos}"
                     growing="true" growingThreshold="50" sticky="ColumnHeaders,HeaderToolbar">
                     <headerToolbar>
@@ -102,6 +113,7 @@
                     </headerToolbar>
                     <columns>
                         <Column width="14rem"><Text text="{i18n>colObra}"/></Column>
+                        <Column width="6rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colTipoCentro}"/></Column>
                         <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colReimputaciones}"/></Column>
                         <Column hAlign="End"><Text text="{i18n>colImporteReimputado}"/></Column>
                         <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colProvisiones}"/></Column>
@@ -114,6 +126,8 @@
                             <cells>
                                 <ObjectIdentifier title="{path: 'vista>centroLogistico', formatter: '.formatter.obra'}"
                                     text="{= ${vista>moneda} &amp;&amp; ${vista>moneda} !== 'ARS' ? ${vista>moneda} : '' }"/>
+                                <ObjectStatus text="{path: 'vista>tipoCentro', formatter: '.formatter.tipoCentroTexto'}"
+                                    state="{path: 'vista>tipoCentro', formatter: '.formatter.tipoCentroState'}"/>
                                 <Text text="{path: 'vista>reimputaciones', formatter: '.formatter.entero'}"/>
                                 <ObjectNumber number="{path: 'vista>importeReimputado', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
                                 <Text text="{path: 'vista>provisiones', formatter: '.formatter.entero'}"/>
@@ -130,6 +144,57 @@
                         </ColumnListItem>
                     </items>
                 </Table>
+                </IconTabFilter>
+
+                <!-- ── Reimputaciones por documento (sin agrupar) ──────── -->
+                <IconTabFilter key="documentos" text="{i18n>tabReimpDocumento}" count="{vista>/documentos/total}"
+                    visible="{vista>/verDocumentos}">
+                    <MessageStrip text="{vista>/documentos/aviso}" type="Information" showIcon="true"
+                        visible="{= !!${vista>/documentos/aviso} }" class="sapUiSmallMargin"/>
+                    <Table id="tablaDocumentos" items="{vista>/documentos/filas}" noDataText="{i18n>sinDatos}"
+                        busy="{vista>/documentos/busy}" growing="true" growingThreshold="50" sticky="ColumnHeaders,HeaderToolbar">
+                        <headerToolbar>
+                            <OverflowToolbar>
+                                <Title text="{i18n>tituloReimpDocumento}" level="H2"/>
+                                <ToolbarSpacer/>
+                                <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
+                                    enabled="{= ${vista>/documentos/filas}.length > 0 }" press=".onExportarDocumentos"/>
+                            </OverflowToolbar>
+                        </headerToolbar>
+                        <columns>
+                            <Column width="8rem"><Text text="{i18n>colNroSolicitud}"/></Column>
+                            <Column width="6rem"><Text text="{i18n>colFecha}"/></Column>
+                            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colDocOrigen}"/></Column>
+                            <Column><Text text="{i18n>colObraOrigen}"/></Column>
+                            <Column><Text text="{i18n>colEmisor}"/></Column>
+                            <Column><Text text="{i18n>colReceptor}"/></Column>
+                            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colObraDestino}"/></Column>
+                            <Column hAlign="End"><Text text="{i18n>colImporte}"/></Column>
+                            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colDocFI}"/></Column>
+                            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem>
+                                <cells>
+                                    <Text text="{vista>nroSolicitud}"/>
+                                    <Text text="{path: 'vista>fecha', formatter: '.formatter.fecha'}"/>
+                                    <Text text="{vista>docOrigenBelnr} / {vista>docOrigenItem}"/>
+                                    <ObjectIdentifier title="{path: 'vista>centroLogistico', formatter: '.formatter.obra'}"
+                                        text="{= ${vista>tipoCentro} === 'SEDE' ? 'Sede' : '' }"/>
+                                    <Text text="{parts: ['vista>cecoEmisor', 'vista>pepEmisor'], formatter: '.formatter.objetoCo'}"/>
+                                    <Text text="{parts: ['vista>cecoReceptor', 'vista>pepReceptor'], formatter: '.formatter.objetoCo'}"/>
+                                    <Text text="{vista>centroLogisticoReceptor}"/>
+                                    <ObjectNumber number="{path: 'vista>importe', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                                    <Text text="{vista>docFI}"/>
+                                    <Text text="{vista>solicitante}"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </IconTabFilter>
+
+                    </items>
+                </IconTabBar>
             </VBox>
         </f:content>
     </f:DynamicPage>
