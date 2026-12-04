@@ -137,6 +137,10 @@
                             visible="{= !!${vista>/reimputaciones/aviso} }" class="sapUiSmallMargin"/>
                         <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
                             <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblNroSolicitud}"/>
+                                <Input value="{fil>/reimputaciones/nroSolicitud}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
                                 <Label text="{i18n>lblFechaContabilizacion}"/>
                                 <DateRangeSelection dateValue="{fil>/reimputaciones/fechaDesde}" secondDateValue="{fil>/reimputaciones/fechaHasta}"
                                     change=".onFiltroChange" displayFormat="dd/MM/yyyy" delimiter=" - " placeholder="{i18n>phFecha}"/>

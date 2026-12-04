@@ -89,7 +89,7 @@ sap.ui.define([
         _filtrosVacios() {
             return {
                 provisiones: { fechaDesde: null, fechaHasta: null, pep: "", docFI: "", oc: "", solicitante: "", estado: "" },
-                reimputaciones: { fechaDesde: null, fechaHasta: null, emisor: "", receptor: "", docFI: "", solicitante: "" },
+                reimputaciones: { nroSolicitud: "", fechaDesde: null, fechaHasta: null, emisor: "", receptor: "", docFI: "", solicitante: "" },
                 nomina: { fechaDesde: null, fechaHasta: null, empleado: "", ceco: "", pep: "", solicitante: "", estado: "" }
             };
         },
@@ -132,7 +132,8 @@ sap.ui.define([
                         && contiene(oFila.ordenCompra, oF.oc)
                         && (contiene(oFila.solicitante, oF.solicitante) || contiene(oFila.nombreSolicitante, oF.solicitante));
                 case "reimputaciones":
-                    return (contiene(oFila.cecoEmisor, oF.emisor) || contiene(oFila.pepEmisor, oF.emisor))
+                    return contiene(oFila.nroSolicitud, oF.nroSolicitud)
+                        && (contiene(oFila.cecoEmisor, oF.emisor) || contiene(oFila.pepEmisor, oF.emisor))
                         && (contiene(oFila.cecoReceptor, oF.receptor) || contiene(oFila.pepReceptor, oF.receptor))
                         && contiene(oFila.docFI, oF.docFI)
                         && contiene(oFila.solicitante, oF.solicitante);

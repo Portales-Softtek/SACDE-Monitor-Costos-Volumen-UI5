@@ -16,7 +16,7 @@
                 </f:heading>
                 <f:actions>
                     <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
-                        enabled="{= ${vista>/tab} === 'documentos' ? ${vista>/documentos/filas}.length > 0 : ${vista>/obras}.length > 0 }"
+                        enabled="{= ${vista>/tab} === 'documentos' ? ${vista>/documentos/visibles}.length > 0 : ${vista>/obras}.length > 0 }"
                         press=".onExportar"/>
                 </f:actions>
             </f:DynamicPageTitle>
@@ -152,7 +152,18 @@
                     visible="{vista>/verDocumentos}">
                     <MessageStrip text="{vista>/documentos/aviso}" type="Information" showIcon="true"
                         visible="{= !!${vista>/documentos/aviso} }" class="sapUiSmallMargin"/>
-                    <Table id="tablaDocumentos" items="{vista>/documentos/filas}" noDataText="{i18n>sinDatos}"
+                    <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
+                        <VBox class="sapUiSmallMarginEnd">
+                            <Label text="{i18n>lblNroSolicitud}"/>
+                            <Input value="{vista>/filtroDocumentos/nroSolicitud}" change=".onFiltroDocumentos" placeholder="{i18n>phBuscar}"/>
+                        </VBox>
+                        <VBox class="sapUiSmallMarginEnd">
+                            <Label text="{i18n>lblDocFI}"/>
+                            <Input value="{vista>/filtroDocumentos/docFI}" change=".onFiltroDocumentos" placeholder="{i18n>phBuscar}"/>
+                        </VBox>
+                        <Button text="{i18n>filtroLimpiar}" icon="sap-icon://clear-filter" type="Transparent" press=".onLimpiarFiltroDocumentos"/>
+                    </HBox>
+                    <Table id="tablaDocumentos" items="{vista>/documentos/visibles}" noDataText="{i18n>sinDatos}"
                         busy="{vista>/documentos/busy}" growing="true" growingThreshold="50" sticky="ColumnHeaders,HeaderToolbar">
                         <headerToolbar>
                             <OverflowToolbar>

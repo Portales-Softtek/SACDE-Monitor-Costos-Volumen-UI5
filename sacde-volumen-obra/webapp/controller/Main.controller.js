@@ -30,7 +30,10 @@ sap.ui.define([
                 // por Tipo = Reimputaciones (filtro o tarjeta).
                 verDocumentos: false,
                 // Reimputaciones por documento: se cargan con la búsqueda por Reimputaciones.
-                documentos: this._documentosVacio()
+                documentos: this._documentosVacio(),
+                // Filtros en cliente de la pestaña por documento. Se mantienen entre
+                // búsquedas y se vuelven a aplicar al cargar.
+                filtroDocumentos: { nroSolicitud: "", docFI: "" }
             }), "vista");
             this.getOwnerComponent().getRouter().getRoute("main")
                 .attachPatternMatched(this._onRuta, this);
@@ -60,7 +63,7 @@ sap.ui.define([
         },
 
         _documentosVacio() {
-            return { filas: [], total: 0, aviso: "", busy: false, cargado: false };
+            return { filas: [], visibles: [], total: 0, aviso: "", busy: false, cargado: false };
         },
 
         // Value help de Obra: lista de centros logísticos con movimientos.
@@ -181,21 +184,41 @@ sap.ui.define([
                 });
                 oVista.setProperty("/documentos", {
                     filas,
+                    visibles: filas,
                     total,
                     aviso: total > filas.length ? this._texto("topeAlcanzado", [filas.length, total]) : "",
                     busy: false,
                     cargado: true
                 });
+                this._filtrarDocumentos();
             } catch (e) {
                 oVista.setProperty("/documentos/busy", false);
                 MessageBox.error(e.message);
             }
         },
 
+        onFiltroDocumentos() {
+            this._filtrarDocumentos();
+        },
+
+        onLimpiarFiltroDocumentos() {
+            this.getView().getModel("vista").setProperty("/filtroDocumentos", { nroSolicitud: "", docFI: "" });
+            this._filtrarDocumentos();
+        },
+
+        _filtrarDocumentos() {
+            const oVista = this.getView().getModel("vista");
+            const { nroSolicitud, docFI } = oVista.getProperty("/filtroDocumentos");
+            const contiene = (sValor, sBuscado) => !sBuscado
+                || String(sValor ?? "").toLowerCase().includes(sBuscado.trim().toLowerCase());
+            oVista.setProperty("/documentos/visibles", (oVista.getProperty("/documentos/filas") || [])
+                .filter(r => contiene(r.nroSolicitud, nroSolicitud) && contiene(r.docFI, docFI)));
+        },
+
         onExportarDocumentos() {
             const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
             const texto = (label, property) => ({ label, property, type: EdmType.String });
-            const aFilas = this.getView().getModel("vista").getProperty("/documentos/filas").map(r => ({
+            const aFilas = this.getView().getModel("vista").getProperty("/documentos/visibles").map(r => ({
                 ...r,
                 centroLogistico: formatter.obra(r.centroLogistico),
                 tipoCentro: formatter.tipoCentroTexto(r.tipoCentro),
