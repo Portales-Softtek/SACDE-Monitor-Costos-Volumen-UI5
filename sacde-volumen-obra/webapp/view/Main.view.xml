@@ -16,7 +16,10 @@
                 </f:heading>
                 <f:actions>
                     <Button text="{i18n>exportar}" icon="sap-icon://excel-attachment" type="Transparent"
-                        enabled="{= ${vista>/tab} === 'documentos' ? ${vista>/documentos/visibles}.length > 0 : ${vista>/obras}.length > 0 }"
+                        enabled="{= ${vista>/tab} === 'obras' ? ${vista>/obras}.length > 0
+                            : ${vista>/tab} === 'provisiones' ? ${vista>/provisiones/visibles}.length > 0
+                            : ${vista>/tab} === 'reimputaciones' ? ${vista>/reimputaciones/visibles}.length > 0
+                            : ${vista>/nomina/visibles}.length > 0 }"
                         press=".onExportar"/>
                 </f:actions>
             </f:DynamicPageTitle>
@@ -63,18 +66,18 @@
         <f:content>
             <VBox>
                 <FlexBox class="volKpis sapUiSmallMarginBottom">
-                    <GenericTile header="{i18n>kpiReimputaciones}" subheader="{= ${vista>/totales/importeReimputadoTexto} + ' ARS' }"
-                        frameType="TwoByOne" press=".onKpiPress" app:tipo="REIMPUTACION">
-                        <TileContent>
-                            <NumericContent value="{path: 'vista>/totales/reimputaciones', formatter: '.formatter.entero'}"
-                                icon="sap-icon://journey-change" withMargin="false"/>
-                        </TileContent>
-                    </GenericTile>
                     <GenericTile header="{i18n>kpiProvisiones}" subheader="{= ${vista>/totales/importeProvisionadoTexto} + ' ARS' }"
                         frameType="TwoByOne" press=".onKpiPress" app:tipo="PROVISION">
                         <TileContent>
                             <NumericContent value="{path: 'vista>/totales/provisiones', formatter: '.formatter.entero'}"
                                 icon="sap-icon://loan" withMargin="false"/>
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>kpiReimputaciones}" subheader="{= ${vista>/totales/importeReimputadoTexto} + ' ARS' }"
+                        frameType="TwoByOne" press=".onKpiPress" app:tipo="REIMPUTACION">
+                        <TileContent>
+                            <NumericContent value="{path: 'vista>/totales/reimputaciones', formatter: '.formatter.entero'}"
+                                icon="sap-icon://journey-change" withMargin="false"/>
                         </TileContent>
                     </GenericTile>
                     <GenericTile header="{i18n>kpiNomina}" subheader="{i18n>kpiNominaSub}"
@@ -97,110 +100,127 @@
                 <MessageStrip text="{i18n>otrasMonedas}" type="Information" showIcon="true"
                     visible="{vista>/hayOtrasMonedas}" class="sapUiSmallMarginBottom"/>
 
-                <IconTabBar id="tabsVolumen" selectedKey="{vista>/tab}" select=".onTabSelect" expandable="false"
-                    applyContentPadding="false" headerBackgroundDesign="Transparent">
+                <!-- Cabecera de pestañas como la del Monitor. Las cuatro están siempre
+                     visibles; el filtro Tipo solo afecta al agrupado por obra. -->
+                <IconTabBar id="tabsVolumen" selectedKey="{vista>/tab}" expandable="false" applyContentPadding="false">
                     <items>
 
-                <!-- ── Por obra (agrupado) ─────────────────────────────── -->
-                <IconTabFilter key="obras" text="{i18n>tabPorObra}" count="{= ${vista>/obras}.length }">
-                <Table id="tablaObras" items="{vista>/obras}" noDataText="{i18n>sinDatos}"
-                    growing="true" growingThreshold="50" sticky="ColumnHeaders,HeaderToolbar">
-                    <headerToolbar>
-                        <OverflowToolbar>
-                            <Title text="{path: 'vista>/obras', formatter: '.tituloTabla'}" level="H2"/>
-                            <ToolbarSpacer/>
-                            <Text text="{i18n>leyendaVolumen}" class="sapUiTinyMarginEnd"/>
-                        </OverflowToolbar>
-                    </headerToolbar>
-                    <columns>
-                        <Column width="14rem"><Text text="{i18n>colObra}"/></Column>
-                        <Column width="6rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colTipoCentro}"/></Column>
-                        <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colReimputaciones}"/></Column>
-                        <Column hAlign="End"><Text text="{i18n>colImporteReimputado}"/></Column>
-                        <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colProvisiones}"/></Column>
-                        <Column hAlign="End"><Text text="{i18n>colImporteProvisionado}"/></Column>
-                        <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colNomina}"/></Column>
-                        <Column width="12rem" minScreenWidth="Desktop" demandPopin="false"><Text text="{i18n>colVolumen}"/></Column>
-                    </columns>
-                    <items>
-                        <ColumnListItem type="Navigation" press=".onObraPress">
-                            <cells>
-                                <ObjectIdentifier title="{path: 'vista>centroLogistico', formatter: '.formatter.obra'}"
-                                    text="{= ${vista>moneda} &amp;&amp; ${vista>moneda} !== 'ARS' ? ${vista>moneda} : '' }"/>
-                                <ObjectStatus text="{path: 'vista>tipoCentro', formatter: '.formatter.tipoCentroTexto'}"
-                                    state="{path: 'vista>tipoCentro', formatter: '.formatter.tipoCentroState'}"/>
-                                <Text text="{path: 'vista>reimputaciones', formatter: '.formatter.entero'}"/>
-                                <ObjectNumber number="{path: 'vista>importeReimputado', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
-                                <Text text="{path: 'vista>provisiones', formatter: '.formatter.entero'}"/>
-                                <ObjectNumber number="{path: 'vista>importeProvisionado', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
-                                <Text text="{path: 'vista>nomina', formatter: '.formatter.entero'}"/>
-                                <mc:StackedBarMicroChart class="volBarra" size="Responsive" height="1.25rem"
-                                    maxValue="{vista>/maxVolumen}" showLabels="false">
-                                    <mc:bars>
-                                        <mc:StackedBarMicroChartBar value="{vista>importeProvisionado}" valueColor="sapUiChartPaletteSequentialHue1Dark1"/>
-                                        <mc:StackedBarMicroChartBar value="{vista>importeReimputado}" valueColor="sapUiChartPaletteSequentialHue1Light1"/>
-                                    </mc:bars>
-                                </mc:StackedBarMicroChart>
-                            </cells>
-                        </ColumnListItem>
-                    </items>
-                </Table>
-                </IconTabFilter>
-
-                <!-- ── Reimputaciones por documento (sin agrupar) ──────── -->
-                <IconTabFilter key="documentos" text="{i18n>tabReimpDocumento}" count="{vista>/documentos/total}"
-                    visible="{vista>/verDocumentos}">
-                    <MessageStrip text="{vista>/documentos/aviso}" type="Information" showIcon="true"
-                        visible="{= !!${vista>/documentos/aviso} }" class="sapUiSmallMargin"/>
-                    <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
-                        <VBox class="sapUiSmallMarginEnd">
-                            <Label text="{i18n>lblNroSolicitud}"/>
-                            <Input value="{vista>/filtroDocumentos/nroSolicitud}" change=".onFiltroDocumentos" placeholder="{i18n>phBuscar}"/>
-                        </VBox>
-                        <VBox class="sapUiSmallMarginEnd">
-                            <Label text="{i18n>lblDocFI}"/>
-                            <Input value="{vista>/filtroDocumentos/docFI}" change=".onFiltroDocumentos" placeholder="{i18n>phBuscar}"/>
-                        </VBox>
-                        <Button text="{i18n>filtroLimpiar}" icon="sap-icon://clear-filter" type="Transparent" press=".onLimpiarFiltroDocumentos"/>
-                    </HBox>
-                    <Table id="tablaDocumentos" items="{vista>/documentos/visibles}" noDataText="{i18n>sinDatos}"
-                        busy="{vista>/documentos/busy}" growing="true" growingThreshold="50" sticky="ColumnHeaders,HeaderToolbar">
+                    <!-- ── Por obra (agrupado) ─────────────────────────────── -->
+                    <IconTabFilter key="obras" icon="sap-icon://building" text="{i18n>tabPorObra}" count="{= ${vista>/obras}.length }">
+                    <Table id="tablaObras" items="{vista>/obras}" noDataText="{i18n>sinDatos}"
+                        growing="true" growingThreshold="50" sticky="ColumnHeaders,HeaderToolbar">
                         <headerToolbar>
                             <OverflowToolbar>
-                                <Title text="{i18n>tituloReimpDocumento}" level="H2"/>
+                                <Title text="{path: 'vista>/obras', formatter: '.tituloTabla'}" level="H2"/>
+                                <ToolbarSpacer/>
+                                <Text text="{i18n>leyendaVolumen}" class="sapUiTinyMarginEnd"/>
                             </OverflowToolbar>
                         </headerToolbar>
                         <columns>
-                            <Column width="8rem"><Text text="{i18n>colNroSolicitud}"/></Column>
-                            <Column width="6rem"><Text text="{i18n>colFecha}"/></Column>
-                            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colDocOrigen}"/></Column>
-                            <Column><Text text="{i18n>colObraOrigen}"/></Column>
-                            <Column><Text text="{i18n>colEmisor}"/></Column>
-                            <Column><Text text="{i18n>colReceptor}"/></Column>
-                            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colObraDestino}"/></Column>
-                            <Column hAlign="End"><Text text="{i18n>colImporte}"/></Column>
-                            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colDocFI}"/></Column>
-                            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
+                            <Column width="14rem"><Text text="{i18n>colObra}"/></Column>
+                            <Column width="6rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colTipoCentro}"/></Column>
+                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colReimputaciones}"/></Column>
+                            <Column hAlign="End"><Text text="{i18n>colImporteReimputado}"/></Column>
+                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colProvisiones}"/></Column>
+                            <Column hAlign="End"><Text text="{i18n>colImporteProvisionado}"/></Column>
+                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colNomina}"/></Column>
+                            <Column width="12rem" minScreenWidth="Desktop" demandPopin="false"><Text text="{i18n>colVolumen}"/></Column>
                         </columns>
                         <items>
-                            <ColumnListItem>
+                            <ColumnListItem type="Navigation" press=".onObraPress">
                                 <cells>
-                                    <Text text="{vista>nroSolicitud}"/>
-                                    <Text text="{path: 'vista>fecha', formatter: '.formatter.fecha'}"/>
-                                    <Text text="{vista>docOrigenBelnr} / {vista>docOrigenItem}"/>
                                     <ObjectIdentifier title="{path: 'vista>centroLogistico', formatter: '.formatter.obra'}"
-                                        text="{= ${vista>tipoCentro} === 'SEDE' ? 'Sede' : '' }"/>
-                                    <Text text="{parts: ['vista>cecoEmisor', 'vista>pepEmisor'], formatter: '.formatter.objetoCo'}"/>
-                                    <Text text="{parts: ['vista>cecoReceptor', 'vista>pepReceptor'], formatter: '.formatter.objetoCo'}"/>
-                                    <Text text="{vista>centroLogisticoReceptor}"/>
-                                    <ObjectNumber number="{path: 'vista>importe', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
-                                    <Text text="{vista>docFI}"/>
-                                    <Text text="{vista>solicitante}"/>
+                                        text="{= ${vista>moneda} &amp;&amp; ${vista>moneda} !== 'ARS' ? ${vista>moneda} : '' }"/>
+                                    <ObjectStatus text="{path: 'vista>tipoCentro', formatter: '.formatter.tipoCentroTexto'}"
+                                        state="{path: 'vista>tipoCentro', formatter: '.formatter.tipoCentroState'}"/>
+                                    <Text text="{path: 'vista>reimputaciones', formatter: '.formatter.entero'}"/>
+                                    <ObjectNumber number="{path: 'vista>importeReimputado', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                                    <Text text="{path: 'vista>provisiones', formatter: '.formatter.entero'}"/>
+                                    <ObjectNumber number="{path: 'vista>importeProvisionado', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                                    <Text text="{path: 'vista>nomina', formatter: '.formatter.entero'}"/>
+                                    <mc:StackedBarMicroChart class="volBarra" size="Responsive" height="1.25rem"
+                                        maxValue="{vista>/maxVolumen}" showLabels="false">
+                                        <mc:bars>
+                                            <mc:StackedBarMicroChartBar value="{vista>importeProvisionado}" valueColor="sapUiChartPaletteSequentialHue1Dark1"/>
+                                            <mc:StackedBarMicroChartBar value="{vista>importeReimputado}" valueColor="sapUiChartPaletteSequentialHue1Light1"/>
+                                        </mc:bars>
+                                    </mc:StackedBarMicroChart>
                                 </cells>
                             </ColumnListItem>
                         </items>
                     </Table>
-                </IconTabFilter>
+                    </IconTabFilter>
+
+                    <IconTabSeparator/>
+
+                    <!-- ── Provisiones por documento ───────────────────────── -->
+                    <IconTabFilter key="provisiones" icon="sap-icon://expense-report" text="{i18n>tabProvisiones}" count="{vista>/provisiones/total}">
+                        <MessageStrip text="{vista>/provisiones/aviso}" type="Information" showIcon="true"
+                            visible="{= !!${vista>/provisiones/aviso} }" class="sapUiSmallMargin"/>
+                        <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblNroSolicitud}"/>
+                                <Input value="{fil>/provisiones/nroSolicitud}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblDocFI}"/>
+                                <Input value="{fil>/provisiones/docFI}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <Button text="{i18n>filtroLimpiar}" icon="sap-icon://clear-filter" type="Transparent"
+                                press=".onLimpiarFiltros" app:tipo="provisiones"/>
+                        </HBox>
+                        <core:Fragment fragmentName="sacde.volumen.obra.view.fragment.TablaProvisiones" type="XML"/>
+                    </IconTabFilter>
+
+                    <IconTabSeparator/>
+
+                    <!-- ── Reimputaciones por documento ────────────────────── -->
+                    <IconTabFilter key="reimputaciones" icon="sap-icon://approvals" text="{i18n>tabReimputaciones}" count="{vista>/reimputaciones/total}">
+                        <MessageStrip text="{vista>/reimputaciones/aviso}" type="Information" showIcon="true"
+                            visible="{= !!${vista>/reimputaciones/aviso} }" class="sapUiSmallMargin"/>
+                        <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblNroSolicitud}"/>
+                                <Input value="{fil>/reimputaciones/nroSolicitud}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblDocFI}"/>
+                                <Input value="{fil>/reimputaciones/docFI}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <Button text="{i18n>filtroLimpiar}" icon="sap-icon://clear-filter" type="Transparent"
+                                press=".onLimpiarFiltros" app:tipo="reimputaciones"/>
+                        </HBox>
+                        <core:Fragment fragmentName="sacde.volumen.obra.view.fragment.TablaReimputaciones" type="XML"/>
+                    </IconTabFilter>
+
+                    <IconTabSeparator/>
+
+                    <!-- ── Nómina por sugerencia ───────────────────────────── -->
+                    <IconTabFilter key="nomina" icon="sap-icon://money-bills" text="{i18n>tabNomina}" count="{vista>/nomina/total}">
+                        <MessageStrip text="{vista>/nomina/aviso}" type="Information" showIcon="true"
+                            visible="{= !!${vista>/nomina/aviso} }" class="sapUiSmallMargin"/>
+                        <HBox class="sapUiSmallMargin" wrap="Wrap" alignItems="End">
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblEmpleado}"/>
+                                <Input value="{fil>/nomina/empleado}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblObjetoActual}"/>
+                                <Input value="{fil>/nomina/objetoActual}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblObjetoSugerido}"/>
+                                <Input value="{fil>/nomina/objetoSugerido}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <VBox class="sapUiSmallMarginEnd">
+                                <Label text="{i18n>lblSolicitante}"/>
+                                <Input value="{fil>/nomina/solicitante}" change=".onFiltroChange" placeholder="{i18n>phBuscar}"/>
+                            </VBox>
+                            <Button text="{i18n>filtroLimpiar}" icon="sap-icon://clear-filter" type="Transparent"
+                                press=".onLimpiarFiltros" app:tipo="nomina"/>
+                        </HBox>
+                        <core:Fragment fragmentName="sacde.volumen.obra.view.fragment.TablaNomina" type="XML"/>
+                    </IconTabFilter>
 
                     </items>
                 </IconTabBar>

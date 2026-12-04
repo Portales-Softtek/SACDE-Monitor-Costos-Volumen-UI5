@@ -1,0 +1,33 @@
+<!-- Sugerencias de cambio de nómina enviadas a SAP. La usan la pantalla
+     principal (con columna Obra: vista>/conObra) y el detalle de obra. -->
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <Table items="{vista>/nomina/visibles}" growing="true" growingThreshold="50" busy="{vista>/nomina/busy}"
+        noDataText="{i18n>sinDatos}" sticky="ColumnHeaders">
+        <columns>
+            <Column visible="{= !!${vista>/conObra} }"><Text text="{i18n>colObra}"/></Column>
+            <Column width="6rem"><Text text="{i18n>colFechaEnvio}"/></Column>
+            <Column><Text text="{i18n>colEmpleado}"/></Column>
+            <Column><Text text="{i18n>colObjetoActual}"/></Column>
+            <Column><Text text="{i18n>colObjetoSugerido}"/></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colMotivo}"/></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
+            <Column><Text text="{i18n>colEstado}"/></Column>
+        </columns>
+        <items>
+            <ColumnListItem>
+                <cells>
+                    <ObjectIdentifier title="{path: 'vista>centroLogistico', formatter: '.formatter.obra'}"
+                        text="{= ${vista>tipoCentro} === 'SEDE' ? 'Sede' : '' }"/>
+                    <Text text="{path: 'vista>fecha', formatter: '.formatter.fecha'}"/>
+                    <ObjectIdentifier title="{vista>nombreEmpleado}" text="{vista>legajo}"/>
+                    <ObjectIdentifier title="{parts: ['vista>cecoActual', 'vista>pepActual'], formatter: '.formatter.objetoCo'}" text="{vista>objetoActualTipo}"/>
+                    <ObjectIdentifier title="{parts: ['vista>cecoSugerido', 'vista>pepSugerido'], formatter: '.formatter.objetoCo'}" text="{vista>objetoSugeridoTipo}"/>
+                    <Text text="{vista>motivoSugerencia}" maxLines="2"/>
+                    <Text text="{vista>solicitante}"/>
+                    <ObjectStatus text="{vista>estado}" state="{path: 'vista>estado', formatter: '.formatter.estadoState'}"
+                        icon="sap-icon://paper-plane"/>
+                </cells>
+            </ColumnListItem>
+        </items>
+    </Table>
+</core:FragmentDefinition>

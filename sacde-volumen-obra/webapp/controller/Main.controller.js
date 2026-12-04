@@ -8,11 +8,15 @@ sap.ui.define([
     "sap/ui/export/Spreadsheet",
     "sap/ui/export/library",
     "sacde/volumen/obra/model/formatter",
+    "sacde/volumen/obra/model/detalle",
     "sacde/volumen/obra/service/Service"
-], (Controller, HashChanger, JSONModel, MessageBox, SelectDialog, StandardListItem, Spreadsheet, exportLibrary, formatter, Service) => {
+], (Controller, HashChanger, JSONModel, MessageBox, SelectDialog, StandardListItem, Spreadsheet, exportLibrary, formatter, detalle, Service) => {
     "use strict";
 
     const EdmType = exportLibrary.EdmType;
+
+    // Tarjeta (tipo) → pestaña que abre.
+    const TAB_POR_TIPO = { PROVISION: "provisiones", REIMPUTACION: "reimputaciones", NOMINA: "nomina" };
 
     return Controller.extend("sacde.volumen.obra.controller.Main", {
         formatter,
@@ -25,16 +29,19 @@ sap.ui.define([
                 maxVolumen: 0,
                 haySinObra: false,
                 hayOtrasMonedas: false,
+                // Pestañas: obras | provisiones | reimputaciones | nomina. Siempre
+                // visibles; el filtro Tipo solo afecta al agrupado por obra.
                 tab: "obras",
-                // La pestaña «Reimputaciones por documento» solo se ve con la búsqueda
-                // por Tipo = Reimputaciones (filtro o tarjeta).
-                verDocumentos: false,
-                // Reimputaciones por documento: se cargan con la búsqueda por Reimputaciones.
-                documentos: this._documentosVacio(),
-                // Filtros en cliente de la pestaña por documento. Se mantienen entre
-                // búsquedas y se vuelven a aplicar al cargar.
-                filtroDocumentos: { nroSolicitud: "", docFI: "" }
+                // Las tablas por documento muestran la columna Obra (en el detalle de
+                // una obra no hace falta).
+                conObra: true,
+                provisiones: detalle.vacio(),
+                reimputaciones: detalle.vacio(),
+                nomina: detalle.vacio()
             }), "vista");
+            // Filtros en cliente de cada pestaña por documento. Se mantienen entre
+            // búsquedas y se vuelven a aplicar al cargar.
+            this.getView().setModel(new JSONModel(this._filtrosVacios()), "fil");
             this.getOwnerComponent().getRouter().getRoute("main")
                 .attachPatternMatched(this._onRuta, this);
         },
@@ -62,8 +69,12 @@ sap.ui.define([
             }
         },
 
-        _documentosVacio() {
-            return { filas: [], visibles: [], total: 0, aviso: "", busy: false, cargado: false };
+        _filtrosVacios() {
+            return {
+                provisiones: { nroSolicitud: "", docFI: "" },
+                reimputaciones: { nroSolicitud: "", docFI: "" },
+                nomina: { empleado: "", objetoActual: "", objetoSugerido: "", solicitante: "" }
+            };
         },
 
         // Value help de Obra: lista de centros logísticos con movimientos.
@@ -108,9 +119,11 @@ sap.ui.define([
                 .forEach(sCentro => this._oDialogObra.addItem(new StandardListItem({ title: sCentro })));
         },
 
-        // Las tarjetas filtran por tipo.
+        // Cada tarjeta abre la pestaña de su tipo y filtra el agrupado por obra por
+        // ese tipo. La de Obras vuelve al agrupado con todos los tipos.
         onKpiPress(oEvent) {
             const sTipo = oEvent.getSource().data("tipo");
+            this.getView().getModel("vista").setProperty("/tab", TAB_POR_TIPO[sTipo] || "obras");
             this.getOwnerComponent().getModel("filtros").setProperty("/tipo", sTipo);
             this.onBuscar();
         },
@@ -128,29 +141,29 @@ sap.ui.define([
             });
         },
 
+        // Carga el agrupado por obra, los totales de las tarjetas y las tres
+        // pestañas por documento, todo con la misma búsqueda (así los contadores de
+        // las pestañas están desde el principio).
         async _cargar() {
             const oVista = this.getView().getModel("vista");
-            // Se mira el tipo de la búsqueda aplicada, no el del combo mientras se edita.
-            const bVerDocumentos = this.getOwnerComponent().getModel("filtros").getProperty("/tipo") === "REIMPUTACION";
-            oVista.setProperty("/verDocumentos", bVerDocumentos);
-            if (!bVerDocumentos) {
-                oVista.setProperty("/tab", "obras");
-            }
-            oVista.setProperty("/documentos", this._documentosVacio());
-            // Se carga junto con la búsqueda (no al abrir la pestaña) para que el
-            // contador de la pestaña muestre el total desde el principio.
-            if (bVerDocumentos) {
-                this._cargarDocumentos();
-            }
+            const oFiltros = { ...this.getOwnerComponent().getModel("filtros").getData() };
+            this._cargarDetalles(oFiltros);
             oVista.setProperty("/busy", true);
             try {
-                const aObras = await Service.getVolumen(this.getOwnerComponent().getModel("filtros").getData());
+                // Las tarjetas muestran siempre los tres tipos: si la búsqueda filtra por
+                // Tipo, los totales salen de una consulta aparte sin ese filtro (si no,
+                // al elegir una tarjeta las otras quedaban en 0).
+                const [aObras, aTodas] = await Promise.all([
+                    Service.getVolumen(oFiltros),
+                    oFiltros.tipo ? Service.getVolumen({ ...oFiltros, tipo: "" }) : null
+                ]);
+                const aTotales = aTodas || aObras;
                 oVista.setProperty("/obras", aObras);
-                oVista.setProperty("/totales", this._totales(aObras));
+                oVista.setProperty("/totales", this._totales(aTotales));
                 oVista.setProperty("/maxVolumen",
                     Math.max(0, ...aObras.map(o => (o.importeProvisionado || 0) + (o.importeReimputado || 0))));
-                oVista.setProperty("/haySinObra", aObras.some(o => !o.centroLogistico));
-                oVista.setProperty("/hayOtrasMonedas", aObras.some(o => o.moneda && o.moneda !== "ARS"));
+                oVista.setProperty("/haySinObra", aTotales.some(o => !o.centroLogistico));
+                oVista.setProperty("/hayOtrasMonedas", aTotales.some(o => o.moneda && o.moneda !== "ARS"));
             } catch (e) {
                 oVista.setProperty("/obras", []);
                 oVista.setProperty("/totales", this._totales([]));
@@ -160,90 +173,51 @@ sap.ui.define([
             }
         },
 
-        // Respaldo: normalmente ya se cargó con la búsqueda; si falló, se reintenta
-        // al abrir la pestaña (sin duplicar una carga en curso).
-        onTabSelect(oEvent) {
-            const oDocs = this.getView().getModel("vista").getProperty("/documentos");
-            if (oEvent.getParameter("key") === "documentos" && !oDocs.cargado && !oDocs.busy) {
-                this._cargarDocumentos();
-            }
-        },
-
-        // Todas las reimputaciones del período, una fila por documento, sin agrupar
-        // por obra. Respeta los filtros de arriba (obra y tipo de centro).
-        async _cargarDocumentos() {
+        // Provisiones, reimputaciones y nómina del período, una fila por documento,
+        // sin agrupar por obra. Respetan obra y tipo de centro; no el filtro Tipo.
+        _cargarDetalles(oFiltros) {
             const oVista = this.getView().getModel("vista");
-            const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
-            oVista.setProperty("/documentos/busy", true);
-            try {
-                const { filas, total } = await Service.getDetalle("Reimputaciones", {
-                    centro: oFiltros.centro || undefined,
-                    desde: oFiltros.desde,
-                    hasta: oFiltros.hasta,
-                    tipoCentro: oFiltros.tipoCentro
-                });
-                oVista.setProperty("/documentos", {
-                    filas,
-                    visibles: filas,
-                    total,
-                    aviso: total > filas.length ? this._texto("topeAlcanzado", [filas.length, total]) : "",
-                    busy: false,
-                    cargado: true
-                });
-                this._filtrarDocumentos();
-            } catch (e) {
-                oVista.setProperty("/documentos/busy", false);
-                MessageBox.error(e.message);
-            }
-        },
-
-        onFiltroDocumentos() {
-            this._filtrarDocumentos();
-        },
-
-        onLimpiarFiltroDocumentos() {
-            this.getView().getModel("vista").setProperty("/filtroDocumentos", { nroSolicitud: "", docFI: "" });
-            this._filtrarDocumentos();
-        },
-
-        _filtrarDocumentos() {
-            const oVista = this.getView().getModel("vista");
-            const { nroSolicitud, docFI } = oVista.getProperty("/filtroDocumentos");
-            const contiene = (sValor, sBuscado) => !sBuscado
-                || String(sValor ?? "").toLowerCase().includes(sBuscado.trim().toLowerCase());
-            oVista.setProperty("/documentos/visibles", (oVista.getProperty("/documentos/filas") || [])
-                .filter(r => contiene(r.nroSolicitud, nroSolicitud) && contiene(r.docFI, docFI)));
-        },
-
-        onExportarDocumentos() {
-            const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
-            const texto = (label, property) => ({ label, property, type: EdmType.String });
-            const aFilas = this.getView().getModel("vista").getProperty("/documentos/visibles").map(r => ({
-                ...r,
-                centroLogistico: formatter.obra(r.centroLogistico),
-                tipoCentro: formatter.tipoCentroTexto(r.tipoCentro),
-                emisor: formatter.objetoCo(r.cecoEmisor, r.pepEmisor),
-                receptor: formatter.objetoCo(r.cecoReceptor, r.pepReceptor)
-            }));
-            const oSheet = new Spreadsheet({
-                workbook: {
-                    columns: [
-                        texto(this._texto("colNroSolicitud"), "nroSolicitud"),
-                        { label: this._texto("colFecha"), property: "fecha", type: EdmType.Date, inputFormat: "yyyy-mm-dd", format: "dd/mm/yyyy" },
-                        texto(this._texto("colDocOrigen"), "docOrigenBelnr"), texto("Posición", "docOrigenItem"),
-                        texto("Ejercicio", "docOrigenEjercicio"), texto("Elemento de coste", "elementoCosto"),
-                        texto(this._texto("colObraOrigen"), "centroLogistico"), texto(this._texto("colTipoCentro"), "tipoCentro"),
-                        texto(this._texto("colEmisor"), "emisor"), texto(this._texto("colReceptor"), "receptor"),
-                        texto(this._texto("colObraDestino"), "centroLogisticoReceptor"),
-                        { label: this._texto("colImporte"), property: "importe", type: EdmType.Number, scale: 2, delimiter: true },
-                        texto("Moneda", "moneda"), texto(this._texto("colDocFI"), "docFI"),
-                        texto(this._texto("colSolicitante"), "solicitante"), texto("Aprobador", "aprobador")
-                    ]
-                },
-                dataSource: aFilas,
-                fileName: `Reimputaciones_por_documento_${oFiltros.desde || ""}_${oFiltros.hasta || ""}.xlsx`
+            const oParams = {
+                centro: oFiltros.centro || undefined,
+                desde: oFiltros.desde,
+                hasta: oFiltros.hasta,
+                tipoCentro: oFiltros.tipoCentro
+            };
+            // Si se lanza otra búsqueda antes de que termine esta, se descarta la vieja.
+            const iCarga = this._iCarga = (this._iCarga || 0) + 1;
+            detalle.TABS.forEach(async sTab => {
+                oVista.setProperty(`/${sTab}`, { ...detalle.vacio(), busy: true });
+                try {
+                    const { filas, total } = await Service.getDetalle(detalle.ENTIDADES[sTab], oParams);
+                    if (iCarga !== this._iCarga) { return; }
+                    oVista.setProperty(`/${sTab}`, {
+                        filas,
+                        visibles: filas,
+                        total,
+                        aviso: total > filas.length ? this._texto("topeAlcanzado", [filas.length, total]) : "",
+                        busy: false
+                    });
+                    this._aplicarFiltros();
+                } catch (e) {
+                    if (iCarga !== this._iCarga) { return; }
+                    oVista.setProperty(`/${sTab}/busy`, false);
+                    oVista.setProperty(`/${sTab}/aviso`, e.message);
+                }
             });
-            oSheet.build().finally(() => oSheet.destroy());
+        },
+
+        onFiltroChange() {
+            this._aplicarFiltros();
+        },
+
+        onLimpiarFiltros(oEvent) {
+            const sTab = oEvent.getSource().data("tipo");
+            this.getView().getModel("fil").setProperty(`/${sTab}`, this._filtrosVacios()[sTab]);
+            this._aplicarFiltros();
+        },
+
+        _aplicarFiltros() {
+            detalle.filtrar(this.getView().getModel("vista"), this.getView().getModel("fil").getData());
         },
 
         // Totales de las tarjetas. Los importes suman solo ARS: sumar monedas
@@ -271,14 +245,16 @@ sap.ui.define([
             return this._texto("porObra", [(aObras || []).length]);
         },
 
-        // Exporta lo que se está viendo: con la pestaña «Reimputaciones por
-        // documento» activa, el listado de reimputaciones; si no, el agrupado por obra.
+        // Exporta lo que se está viendo: el listado (filtrado) de la pestaña activa,
+        // o el agrupado por obra.
         onExportar() {
-            if (this.getView().getModel("vista").getProperty("/tab") === "documentos") {
-                this.onExportarDocumentos();
+            const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
+            const sTab = this.getView().getModel("vista").getProperty("/tab");
+            if (sTab !== "obras") {
+                detalle.exportar(sTab, this.getView().getModel("vista").getProperty(`/${sTab}/visibles`),
+                    k => this._texto(k), `${detalle.ENTIDADES[sTab]}_${oFiltros.desde || ""}_${oFiltros.hasta || ""}.xlsx`);
                 return;
             }
-            const oFiltros = this.getOwnerComponent().getModel("filtros").getData();
             const aFilas = this.getView().getModel("vista").getProperty("/obras")
                 .map(o => ({ ...o, centroLogistico: formatter.obra(o.centroLogistico), tipoCentro: formatter.tipoCentroTexto(o.tipoCentro) }));
             const oSheet = new Spreadsheet({

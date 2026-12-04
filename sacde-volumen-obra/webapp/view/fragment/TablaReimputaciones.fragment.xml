@@ -1,0 +1,36 @@
+<!-- Reimputaciones contabilizadas, una fila por documento. La usan la pantalla
+     principal (con columna Obra origen: vista>/conObra) y el detalle de obra. -->
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <Table items="{vista>/reimputaciones/visibles}" growing="true" growingThreshold="50" busy="{vista>/reimputaciones/busy}"
+        noDataText="{i18n>sinDatos}" sticky="ColumnHeaders">
+        <columns>
+            <Column width="8rem"><Text text="{i18n>colNroSolicitud}"/></Column>
+            <Column width="6rem"><Text text="{i18n>colFecha}"/></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colDocOrigen}"/></Column>
+            <Column visible="{= !!${vista>/conObra} }"><Text text="{i18n>colObraOrigen}"/></Column>
+            <Column><Text text="{i18n>colEmisor}"/></Column>
+            <Column><Text text="{i18n>colReceptor}"/></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colObraDestino}"/></Column>
+            <Column hAlign="End"><Text text="{i18n>colImporte}"/></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colDocFI}"/></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
+        </columns>
+        <items>
+            <ColumnListItem>
+                <cells>
+                    <Text text="{vista>nroSolicitud}"/>
+                    <Text text="{path: 'vista>fecha', formatter: '.formatter.fecha'}"/>
+                    <Text text="{vista>docOrigenBelnr} / {vista>docOrigenItem}"/>
+                    <ObjectIdentifier title="{path: 'vista>centroLogistico', formatter: '.formatter.obra'}"
+                        text="{= ${vista>tipoCentro} === 'SEDE' ? 'Sede' : '' }"/>
+                    <Text text="{parts: ['vista>cecoEmisor', 'vista>pepEmisor'], formatter: '.formatter.objetoCo'}"/>
+                    <Text text="{parts: ['vista>cecoReceptor', 'vista>pepReceptor'], formatter: '.formatter.objetoCo'}"/>
+                    <Text text="{vista>centroLogisticoReceptor}"/>
+                    <ObjectNumber number="{path: 'vista>importe', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                    <Text text="{vista>docFI}"/>
+                    <Text text="{vista>solicitante}"/>
+                </cells>
+            </ColumnListItem>
+        </items>
+    </Table>
+</core:FragmentDefinition>

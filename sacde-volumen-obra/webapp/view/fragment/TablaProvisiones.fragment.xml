@@ -1,0 +1,37 @@
+<!-- Provisiones contabilizadas, una fila por documento. La usan la pantalla
+     principal (con columna Obra: vista>/conObra) y el detalle de obra. -->
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <Table items="{vista>/provisiones/visibles}" growing="true" growingThreshold="50" busy="{vista>/provisiones/busy}"
+        noDataText="{i18n>sinDatos}" sticky="ColumnHeaders">
+        <columns>
+            <Column visible="{= !!${vista>/conObra} }"><Text text="{i18n>colObra}"/></Column>
+            <Column width="8rem"><Text text="{i18n>colNroSolicitud}"/></Column>
+            <Column width="6rem"><Text text="{i18n>colFecha}"/></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colCuenta}"/></Column>
+            <Column><Text text="{i18n>colObjetoCo}"/></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colProveedor}"/></Column>
+            <Column hAlign="End"><Text text="{i18n>colImporte}"/></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>colDocSap}"/></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colSolicitante}"/></Column>
+            <Column><Text text="{i18n>colEstado}"/></Column>
+        </columns>
+        <items>
+            <ColumnListItem>
+                <cells>
+                    <ObjectIdentifier title="{path: 'vista>centroLogistico', formatter: '.formatter.obra'}"
+                        text="{= ${vista>tipoCentro} === 'SEDE' ? 'Sede' : '' }"/>
+                    <Text text="{vista>nroSolicitud}"/>
+                    <Text text="{path: 'vista>fecha', formatter: '.formatter.fecha'}"/>
+                    <ObjectIdentifier title="{vista>cuenta}" text="{vista>descripcionCuenta}"/>
+                    <ObjectIdentifier title="{parts: ['vista>ceco', 'vista>pep'], formatter: '.formatter.objetoCo'}" text="{vista>objetoCoTipo}"/>
+                    <ObjectIdentifier title="{vista>nombreProveedor}" text="{vista>proveedor}"/>
+                    <ObjectNumber number="{path: 'vista>importe', formatter: '.formatter.importe'}" unit="{vista>moneda}"/>
+                    <ObjectIdentifier title="{vista>docSAP}" text="{= ${vista>docReversion} ? 'Rev. ' + ${vista>docReversion} : '' }"/>
+                    <Text text="{= ${vista>nombreSolicitante} || ${vista>solicitante} }"/>
+                    <ObjectStatus text="{path: 'vista>estado', formatter: '.formatter.estadoTexto'}"
+                        state="{path: 'vista>estado', formatter: '.formatter.estadoState'}"/>
+                </cells>
+            </ColumnListItem>
+        </items>
+    </Table>
+</core:FragmentDefinition>
